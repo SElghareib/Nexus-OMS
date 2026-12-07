@@ -19,7 +19,7 @@ httpx==0.26.0
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
-email-validator==2.1.0
+email-validator==2.4.0
 
 # Redis (for future task queuing)
 redis==5.0.1
