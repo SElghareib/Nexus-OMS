@@ -2,9 +2,7 @@
 Core configuration for Nexus OMS Backend.
 Loads environment variables and provides typed settings.
 """
-import os
-from typing import Optional
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -12,7 +10,7 @@ class Settings(BaseSettings):
     
     # Application
     APP_NAME: str = "Nexus OMS"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "0.4.0"
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
     
@@ -29,14 +27,18 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "your-secret-key-change-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    COOKIE_SECURE: bool = False
+
+    # Demo identities (change these outside local development)
+    DEMO_ADMIN_PASSWORD: str = "NexusAdmin123!"
+    DEMO_OPERATOR_PASSWORD: str = "NexusOperator123!"
+    DEMO_VIEWER_PASSWORD: str = "NexusViewer123!"
     
     # API
     BACKEND_HOST: str = "0.0.0.0"
     BACKEND_PORT: int = 8001
     
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=True)
 
 
 settings = Settings()

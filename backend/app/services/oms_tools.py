@@ -2,14 +2,25 @@
 OMS Tools - Business logic functions that the Agent can call.
 These tools execute real SQL queries and enforce permissions.
 """
-from typing import Optional, Dict, Any, List
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 import logging
+from decimal import Decimal
+from typing import Any, Dict, List, Optional
 
-from app.models.oms_models import Order, Customer, Product, OrderStatus
-from app.schemas.oms_schemas import OrderUpdate
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models.audit_models import ActionType
+from app.models.oms_models import Customer, Order, OrderStatus, Product
+from app.services.order_service import (
+    DomainError,
+    transition_order,
+)
+from app.services.order_service import (
+    apply_discount as apply_order_discount,
+)
+from app.services.order_service import (
+    issue_refund as issue_order_refund,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,26 +40,29 @@ class PermissionDenied(Exception):
 # ============================================================================
 
 async def get_order_details(db: AsyncSession, order_id: int) -> Dict[str, Any]:
-    """
-    Retrieve complete order details by ID.
-    Permission: READ
-    """
-    result = await db.execute(
-        select(Order)
-        .where(Order.id == order_id)
-    )
+    result = await db.execute(select(Order).where(Order.id == order_id))
     order = result.scalar_one_or_none()
-    
     if not order:
         raise ToolError(f"Order {order_id} not found")
-    
     return {
         "id": order.id,
         "customer_id": order.customer_id,
         "status": order.status.value,
-        "total_amount": order.total_amount,
-        "discount_percent": order.discount_percent,
-        "items": order.items,
+        "total_amount": float(order.total_amount),
+        "discount_percent": float(order.discount_percent),
+        "refunded_amount": float(order.refunded_amount),
+        "inventory_reserved": order.inventory_reserved,
+        "items": [
+            {
+                "product_id": item.product_id,
+                "product_name": item.product_name,
+                "sku": item.sku,
+                "quantity": item.quantity,
+                "unit_price": float(item.unit_price),
+                "line_total": float(item.line_total),
+            }
+            for item in order.items
+        ],
         "shipping_address": order.shipping_address,
         "notes": order.notes,
         "is_stuck": order.is_stuck,
@@ -99,7 +113,7 @@ async def check_inventory(db: AsyncSession, sku: str) -> Dict[str, Any]:
         "sku": product.sku,
         "name": product.name,
         "stock_level": product.stock_level,
-        "price": product.price,
+        "price": float(product.price),
     }
 
 
@@ -114,8 +128,8 @@ async def search_orders_by_status(
     """
     try:
         order_status = OrderStatus(status)
-    except ValueError:
-        raise ToolError(f"Invalid order status: {status}")
+    except ValueError as exc:
+        raise ToolError(f"Invalid order status: {status}") from exc
     
     result = await db.execute(
         select(Order)
@@ -129,7 +143,7 @@ async def search_orders_by_status(
             "id": order.id,
             "customer_id": order.customer_id,
             "status": order.status.value,
-            "total_amount": order.total_amount,
+            "total_amount": float(order.total_amount),
             "is_stuck": order.is_stuck,
         }
         for order in orders
@@ -140,37 +154,21 @@ async def search_orders_by_status(
 # LOW-RISK WRITE OPERATIONS (Auto-approved)
 # ============================================================================
 
-async def update_order_status(
-    db: AsyncSession, 
-    order_id: int, 
-    new_status: str
-) -> Dict[str, Any]:
-    """
-    Update the status of an order.
-    Permission: LOW_RISK_WRITE
-    """
+async def update_order_status(db: AsyncSession, order_id: int, new_status: str) -> Dict[str, Any]:
     try:
         order_status = OrderStatus(new_status)
-    except ValueError:
-        raise ToolError(f"Invalid order status: {new_status}")
-    
-    result = await db.execute(
-        select(Order)
-        .where(Order.id == order_id)
-    )
-    order = result.scalar_one_or_none()
-    
+    except ValueError as exc:
+        raise ToolError(f"Invalid order status: {new_status}") from exc
+    if order_status in {OrderStatus.CANCELLED, OrderStatus.STUCK, OrderStatus.REFUNDED}:
+        raise ToolError("This transition requires a dedicated approval-controlled tool")
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
     if not order:
         raise ToolError(f"Order {order_id} not found")
-    
     old_status = order.status.value
-    order.status = order_status
-    
-    # If moving out of stuck state, clear the flag
-    if order.is_stuck and new_status != "stuck":
-        order.is_stuck = False
-        order.stuck_reason = None
-    
+    try:
+        await transition_order(db, order, order_status)
+    except DomainError as exc:
+        raise ToolError(exc.message) from exc
     return {
         "order_id": order_id,
         "old_status": old_status,
@@ -179,39 +177,20 @@ async def update_order_status(
     }
 
 
-async def apply_discount(
-    db: AsyncSession, 
-    order_id: int, 
-    discount_percent: float
-) -> Dict[str, Any]:
-    """
-    Apply a discount percentage to an order.
-    Permission: LOW_RISK_WRITE
-    """
-    if discount_percent < 0 or discount_percent > 100:
-        raise ToolError("Discount must be between 0 and 100")
-    
-    result = await db.execute(
-        select(Order)
-        .where(Order.id == order_id)
-    )
-    order = result.scalar_one_or_none()
-    
+async def apply_discount(db: AsyncSession, order_id: int, discount_percent: float) -> Dict[str, Any]:
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
     if not order:
         raise ToolError(f"Order {order_id} not found")
-    
     old_discount = order.discount_percent
-    order.discount_percent = discount_percent
-    
-    # Recalculate total
-    base_total = sum(item.get("price", 0) * item.get("quantity", 0) for item in order.items)
-    order.total_amount = base_total * (1 - discount_percent / 100)
-    
+    try:
+        await apply_order_discount(db, order, Decimal(str(discount_percent)))
+    except DomainError as exc:
+        raise ToolError(exc.message) from exc
     return {
         "order_id": order_id,
-        "old_discount": old_discount,
-        "new_discount": discount_percent,
-        "new_total": order.total_amount,
+        "old_discount": float(old_discount),
+        "new_discount": float(order.discount_percent),
+        "new_total": float(order.total_amount),
         "success": True,
     }
 
@@ -249,96 +228,52 @@ async def add_order_notes(
 # HIGH-RISK WRITE OPERATIONS (Require approval)
 # ============================================================================
 
-async def cancel_order(
-    db: AsyncSession, 
-    order_id: int,
-    reason: Optional[str] = None
-) -> Dict[str, Any]:
-    """
-    Cancel an order.
-    Permission: HIGH_RISK_WRITE - Requires approval
-    """
-    result = await db.execute(
-        select(Order)
-        .where(Order.id == order_id)
-    )
-    order = result.scalar_one_or_none()
-    
+async def cancel_order(db: AsyncSession, order_id: int, reason: Optional[str] = None) -> Dict[str, Any]:
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
     if not order:
         raise ToolError(f"Order {order_id} not found")
-    
-    if order.status == OrderStatus.SHIPPED:
-        raise ToolError("Cannot cancel an order that has already been shipped")
-    
     old_status = order.status.value
-    order.status = OrderStatus.CANCELLED
-    order.is_stuck = False
-    order.stuck_reason = reason
-    
+    try:
+        await transition_order(db, order, OrderStatus.CANCELLED, reason)
+    except DomainError as exc:
+        raise ToolError(exc.message) from exc
     return {
         "order_id": order_id,
         "old_status": old_status,
         "new_status": "cancelled",
         "reason": reason,
+        "inventory_released": not order.inventory_reserved,
         "success": True,
         "requires_approval": True,
     }
 
 
-async def issue_refund(
-    db: AsyncSession, 
-    order_id: int,
-    amount: Optional[float] = None
-) -> Dict[str, Any]:
-    """
-    Issue a refund for an order.
-    Permission: HIGH_RISK_WRITE - Requires approval
-    """
-    result = await db.execute(
-        select(Order)
-        .where(Order.id == order_id)
-    )
-    order = result.scalar_one_or_none()
-    
+async def issue_refund(db: AsyncSession, order_id: int, amount: Optional[float] = None) -> Dict[str, Any]:
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
     if not order:
         raise ToolError(f"Order {order_id} not found")
-    
-    if order.status not in [OrderStatus.DELIVERED, OrderStatus.CANCELLED]:
-        raise ToolError("Can only refund delivered or cancelled orders")
-    
-    refund_amount = amount if amount is not None else order.total_amount
-    
-    order.status = OrderStatus.REFUNDED
-    
+    try:
+        _, refund_amount = await issue_order_refund(
+            db, order, Decimal(str(amount)) if amount is not None else None
+        )
+    except DomainError as exc:
+        raise ToolError(exc.message) from exc
     return {
         "order_id": order_id,
-        "refund_amount": refund_amount,
+        "refund_amount": float(refund_amount),
         "success": True,
         "requires_approval": True,
     }
 
 
-async def mark_order_stuck(
-    db: AsyncSession, 
-    order_id: int,
-    reason: str
-) -> Dict[str, Any]:
-    """
-    Mark an order as stuck requiring intervention.
-    Permission: HIGH_RISK_WRITE - Requires approval
-    """
-    result = await db.execute(
-        select(Order)
-        .where(Order.id == order_id)
-    )
-    order = result.scalar_one_or_none()
-    
+async def mark_order_stuck(db: AsyncSession, order_id: int, reason: str) -> Dict[str, Any]:
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
     if not order:
         raise ToolError(f"Order {order_id} not found")
-    
-    order.is_stuck = True
-    order.stuck_reason = reason
-    
+    try:
+        await transition_order(db, order, OrderStatus.STUCK, reason)
+    except DomainError as exc:
+        raise ToolError(exc.message) from exc
     return {
         "order_id": order_id,
         "is_stuck": True,

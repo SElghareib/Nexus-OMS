@@ -1,18 +1,25 @@
-FROM node:20-alpine
-
+FROM node:20-alpine AS dependencies
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# Copy package files
-COPY package.json ./
-
-# Install dependencies
-RUN npm install
-
-# Copy application code
+FROM node:20-alpine AS builder
+WORKDIR /app
+ARG BACKEND_INTERNAL_URL=http://nexus-backend:8001
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    BACKEND_INTERNAL_URL=$BACKEND_INTERNAL_URL
+COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
+RUN npm run build
 
-# Expose port
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+
 EXPOSE 3000
-
-# Default command (overridden in docker-compose)
-CMD ["npm", "run", "dev"]
+CMD ["node", "server.js"]

@@ -1,57 +1,50 @@
-# Nexus OMS Makefile
-# Standardized developer commands
+.PHONY: init up down build logs ps seed migrate shell test frontend-test e2e demo frontend-dev backend-dev clean
 
-.PHONY: up down seed logs test clean build restart
+init:
+	@test -f .env || cp .env.example .env
+	@echo "Created .env from .env.example"
 
-# Start all services
-up:
-	docker compose up -d
+up: init
+	docker compose up --build -d
 
-# Stop and remove all containers
 down:
 	docker compose down
 
-# Seed the database with dummy data
-seed:
-	docker compose exec nexus-backend python -m app.db.seed
-
-# Stream logs from all services
-logs:
-	docker compose logs -f
-
-# Run backend tests
-test:
-	docker compose exec nexus-backend pytest
-
-# Build all containers
 build:
 	docker compose build
 
-# Restart all services
-restart:
-	docker compose restart
+logs:
+	docker compose logs -f
 
-# Clean up volumes (WARNING: deletes all data)
-clean:
-	docker compose down -v
-
-# Initialize environment
-init:
-	cp .env.example .env
-	@echo "Environment file created. Please edit .env with your configuration."
-
-# Run migrations (if using Alembic)
-migrate:
-	docker compose exec nexus-backend alembic upgrade head
-
-# Show running containers
 ps:
 	docker compose ps
 
-# Open shell in backend container
+demo: up
+	docker compose exec nexus-backend python -m app.db.seed
+
+seed:
+	docker compose exec nexus-backend python -m app.db.seed
+
+migrate:
+	docker compose exec nexus-backend alembic upgrade head
+
 shell:
 	docker compose exec nexus-backend bash
 
-# Open shell in frontend container
-frontend-shell:
-	docker compose exec nexus-frontend bash
+test:
+	docker compose exec nexus-backend pytest
+
+frontend-test:
+	cd frontend && npm run typecheck && npm run lint && npm run build
+
+e2e:
+	cd frontend && npx playwright install chromium && npm run test:e2e
+
+frontend-dev:
+	cd frontend && npm run dev
+
+backend-dev:
+	cd backend && uvicorn app.main:app --reload --port 8001
+
+clean:
+	docker compose down -v

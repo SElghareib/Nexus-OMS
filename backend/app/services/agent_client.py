@@ -2,12 +2,12 @@
 HTTP client for communicating with Agent Core (Project 1).
 Sends tasks and receives execution plans.
 """
-import httpx
-from typing import Optional, Dict, Any
 import logging
 
+import httpx
+
 from app.core.config import settings
-from app.schemas.agent_schemas import AgentTaskRequest, AgentPlanResponse
+from app.schemas.agent_schemas import AgentPlanResponse, AgentTaskRequest
 
 logger = logging.getLogger(__name__)
 
@@ -70,20 +70,20 @@ class AgentClient:
                     estimated_steps=len(data.get("plan", []))
                 )
                 
-        except httpx.TimeoutException:
+        except httpx.TimeoutException as exc:
             logger.error(f"Timeout connecting to Agent Core at {self.base_url}")
-            raise AgentClientError("Agent Core timed out. Please try again.")
-        except httpx.ConnectionError:
+            raise AgentClientError("Agent Core timed out. Please try again.") from exc
+        except httpx.ConnectionError as exc:
             logger.error(f"Cannot connect to Agent Core at {self.base_url}")
             raise AgentClientError(
                 f"Cannot connect to Agent Core. Ensure it's running at {self.base_url}"
-            )
-        except httpx.HTTPStatusError as e:
-            logger.error(f"Agent Core returned error: {e.response.status_code}")
-            raise AgentClientError(f"Agent Core error: {e.response.status_code}")
-        except Exception as e:
-            logger.error(f"Unexpected error communicating with Agent Core: {e}")
-            raise AgentClientError(f"Failed to get plan from Agent Core: {str(e)}")
+            ) from exc
+        except httpx.HTTPStatusError as exc:
+            logger.error(f"Agent Core returned error: {exc.response.status_code}")
+            raise AgentClientError(f"Agent Core error: {exc.response.status_code}") from exc
+        except Exception as exc:
+            logger.error(f"Unexpected error communicating with Agent Core: {exc}")
+            raise AgentClientError(f"Failed to get plan from Agent Core: {str(exc)}") from exc
     
     async def health_check(self) -> bool:
         """Check if Agent Core is available."""

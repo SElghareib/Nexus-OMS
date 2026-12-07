@@ -2,13 +2,15 @@
 const nextConfig = {
   reactStrictMode: true,
   output: 'standalone',
-  
-  // Proxy API requests to backend in development
   async rewrites() {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://nexus-backend:8001/api/:path*',
+        destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/api/:path*`,
+      },
+      {
+        source: '/health',
+        destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/health`,
       },
     ];
   },

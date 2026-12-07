@@ -1,0 +1,155 @@
+import { mkdirSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+mkdirSync('screenshots', { recursive: true });
+
+const admin = { id: 1, email: 'admin@nexus.dev', full_name: 'Nexus Administrator', role: 'admin', is_active: true, created_at: '2026-01-01T00:00:00Z' };
+const order = {
+  id: 12,
+  customer_id: 7,
+  status: 'stuck',
+  total_amount: 245.5,
+  discount_percent: 10,
+  refunded_amount: 0,
+  inventory_reserved: true,
+  items: [{ id: 1, product_id: 3, product_name: 'Advanced Widget', sku: 'PROD-0003', quantity: 2, unit_price: 136.39, line_total: 272.78 }],
+  notes: 'Demo order',
+  is_stuck: true,
+  stuck_reason: 'Address verification required',
+  created_at: '2026-12-01T10:00:00Z',
+};
+
+async function mockApi(page: Page, authenticated = true, role = 'admin') {
+  let approvalStatus = 'pending';
+  const currentUser = { ...admin, role };
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({
+    status: authenticated ? 200 : 401,
+    contentType: 'application/json',
+    body: JSON.stringify(authenticated ? currentUser : { detail: 'Authentication required' }),
+  }));
+  await page.route('**/api/v1/auth/login', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'set-cookie': 'nexus_access_token=demo; Path=/; HttpOnly; SameSite=Lax' },
+    body: JSON.stringify({ user: currentUser, token_type: 'bearer' }),
+  }));
+  await page.route('**/api/v1/orders/stats', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ total_orders: 200, stuck_orders: 28, active_orders: 74, order_value: 48291.5 }),
+  }));
+  await page.route(/\/api\/v1\/orders\?.*$/, (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([order]),
+  }));
+  await page.route('**/api/v1/agent/health', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ status: 'healthy', agent_core: 'connected' }),
+  }));
+  await page.route('**/api/v1/agent/run', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      task_id: 'demo-task-0001',
+      success: false,
+      status: 'waiting_approval',
+      result: null,
+      execution_trace: { nodes: [], edges: [] },
+      message: 'Task requires approval',
+      requires_approval: true,
+      pending_actions: [{ approval_id: 'approval-0001', step_id: 'step_1', approval_node_id: 'step_1_approval', tool_name: 'cancel_order', description: 'Cancel order', parameters: { order_id: 12 } }],
+    }),
+  }));
+  await page.route('**/api/v1/agent/flow/demo-task-0001', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      task_id: 'demo-task-0001',
+      status: 'waiting_approval',
+      nodes: [
+        { id: 'start', type: 'plan', label: 'Task Received', status: 'success', data: { request: 'Cancel order #12' }, position: { x: 0, y: 100 } },
+        { id: 'step_0', type: 'plan', label: 'Step 1: get_order', status: 'success', data: { description: 'Verify order state', parameters: { order_id: 12 } }, position: { x: 360, y: 100 } },
+        { id: 'step_0_result', type: 'result', label: 'Success', status: 'success', data: { result: { id: 12, status: 'stuck' } }, position: { x: 720, y: 100 } },
+        { id: 'step_1', type: 'plan', label: 'Step 2: cancel_order', status: 'running', data: { description: 'Cancel after approval', parameters: { order_id: 12 } }, position: { x: 360, y: 300 } },
+        { id: 'step_1_approval', type: 'result', label: 'Awaiting Approval', status: 'waiting_approval', data: { tool: 'cancel_order', parameters: { order_id: 12 } }, position: { x: 720, y: 300 } },
+      ],
+      edges: [
+        { id: 'start_step_0', source: 'start', target: 'step_0' },
+        { id: 'step_0_result', source: 'step_0', target: 'step_0_result' },
+        { id: 'result_step_1', source: 'step_0_result', target: 'step_1' },
+        { id: 'step_1_approval', source: 'step_1', target: 'step_1_approval' },
+      ],
+    }),
+  }));
+  await page.route(/\/api\/v1\/approvals(?:\?.*)?$/, (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([{
+      id: 'approval-0001', task_id: 'demo-task-0001', step_id: 'step_1', tool_name: 'cancel_order', description: 'Cancel order after human approval', parameters: { order_id: 12 }, status: approvalStatus, requested_by: 2, decided_by: approvalStatus === 'approved' ? 1 : undefined, decision_reason: approvalStatus === 'approved' ? 'Verified with customer' : undefined, created_at: '2026-12-01T10:05:00Z', decided_at: approvalStatus === 'approved' ? '2026-12-01T10:06:00Z' : undefined,
+    }]),
+  }));
+  await page.route('**/api/v1/approvals/approval-0001/approve', (route) => {
+    approvalStatus = 'approved';
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'approval-0001', status: 'approved' }) });
+  });
+  await page.route('**/api/v1/approvals/approval-0001/reject', (route) => {
+    approvalStatus = 'rejected';
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'approval-0001', status: 'rejected' }) });
+  });
+}
+
+test('operator can sign in and inspect the command center', async ({ page }) => {
+  await mockApi(page, false);
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Sign in to Nexus' })).toBeVisible();
+  await page.screenshot({ path: 'screenshots/login.png', fullPage: true });
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByText('Exception queue')).toBeVisible();
+  await page.screenshot({ path: 'screenshots/dashboard.png', fullPage: true });
+});
+
+test('agent approval workflow is visible end to end', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/dashboard?order=12');
+  await expect(page.getByText(/agent workbench/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Run agent task' }).click();
+  await expect(page).toHaveURL(/agent-flow\?task=demo-task-0001/);
+  await expect(page.getByRole('heading', { name: 'Agent execution trace' })).toBeVisible();
+  await page.screenshot({ path: 'screenshots/agent-flow.png', fullPage: true });
+  await page.getByRole('link', { name: /Review pending approval/ }).click();
+  await expect(page.getByRole('heading', { name: 'Approval inbox' })).toBeVisible();
+  await expect(page.getByText('cancel_order')).toBeVisible();
+  await page.screenshot({ path: 'screenshots/approvals.png', fullPage: true });
+  await page.getByRole('button', { name: 'Approve and resume' }).click();
+  await expect(page.getByText('Decision history')).toBeVisible();
+  await expect(page.getByText('Verified with customer')).toBeVisible();
+});
+
+test('mobile dashboard remains usable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByText('Exception queue')).toBeVisible();
+  await page.screenshot({ path: 'screenshots/mobile-dashboard.png', fullPage: true });
+});
+
+
+test('viewer is read-only and cannot invoke agent actions', async ({ page }) => {
+  await mockApi(page, true, 'viewer');
+  await page.goto('/dashboard?order=12');
+  await expect(page.getByText(/agent workbench/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run agent task' })).toBeDisabled();
+  await expect(page.getByText('Viewer role is read-only.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Approvals' })).toHaveCount(0);
+});
+
+test('case study presents architecture and evidence', async ({ page }) => {
+  await page.goto('/case-study');
+  await expect(page.getByRole('heading', { name: /Nexus OMS: automation/i })).toBeVisible();
+  await expect(page.getByRole('img', { name: /system architecture/i })).toBeVisible();
+  await page.screenshot({ path: 'screenshots/case-study.png', fullPage: true });
+});

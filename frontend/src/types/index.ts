@@ -1,13 +1,47 @@
 // Type definitions for Nexus OMS Frontend
 
+export type UserRole = 'admin' | 'operator' | 'viewer';
+
+export interface User {
+  id: number;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface Approval {
+  id: string;
+  task_id: string;
+  step_id: string;
+  tool_name: string;
+  description?: string;
+  parameters: Record<string, unknown>;
+  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  requested_by: number;
+  decided_by?: number;
+  decision_reason?: string;
+  created_at: string;
+  decided_at?: string;
+}
+
 export interface Order {
   id: number;
   customer_id: number;
   status: OrderStatus;
   total_amount: number;
   discount_percent: number;
+  refunded_amount: number;
+  inventory_reserved: boolean;
+  idempotency_key?: string;
   items: OrderItem[];
-  shipping_address: Address;
+  shipping_address?: Address;
   notes?: string;
   is_stuck: boolean;
   stuck_reason?: string;
@@ -25,10 +59,30 @@ export type OrderStatus =
   | 'refunded';
 
 export interface OrderItem {
+  id?: number;
   product_id: number;
   product_name?: string;
+  sku?: string;
   quantity: number;
-  price: number;
+  unit_price: number;
+  line_total?: number;
+}
+
+export interface OrderCreate {
+  customer_id: number;
+  discount_percent?: number;
+  items: Array<{ product_id: number; quantity: number }>;
+  shipping_address?: Address;
+  notes?: string;
+  idempotency_key?: string;
+}
+
+export interface OrderUpdate {
+  status?: OrderStatus;
+  discount_percent?: number;
+  notes?: string;
+  is_stuck?: boolean;
+  stuck_reason?: string;
 }
 
 export interface Address {
@@ -107,6 +161,7 @@ export interface FlowData {
 }
 
 export interface PendingAction {
+  approval_id: string;
   step_id: string;
   approval_node_id: string;
   tool_name: string;

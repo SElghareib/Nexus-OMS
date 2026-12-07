@@ -1,15 +1,15 @@
-"""
-Pydantic schemas for OMS models.
-Used for request/response validation.
-"""
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, List, Dict, Any
+"""Validated API contracts for OMS resources."""
 from datetime import datetime
+from decimal import Decimal
 from enum import Enum
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, PlainSerializer
+
+Money = Annotated[Decimal, PlainSerializer(lambda value: float(value), return_type=float, when_used="json")]
 
 
 class OrderStatusEnum(str, Enum):
-    """Order status values."""
     PENDING = "pending"
     PROCESSING = "processing"
     SHIPPED = "shipped"
@@ -19,11 +19,10 @@ class OrderStatusEnum(str, Enum):
     REFUNDED = "refunded"
 
 
-# Customer Schemas
 class CustomerBase(BaseModel):
-    email: str = Field(..., example="customer@example.com")
-    name: str = Field(..., example="John Doe")
-    tier: str = Field(default="standard", example="premium")
+    email: EmailStr
+    name: str = Field(..., min_length=1, max_length=255)
+    tier: str = Field(default="standard", pattern="^(standard|premium|vip)$")
 
 
 class CustomerCreate(CustomerBase):
@@ -32,18 +31,16 @@ class CustomerCreate(CustomerBase):
 
 class CustomerResponse(CustomerBase):
     model_config = ConfigDict(from_attributes=True)
-    
     id: int
     created_at: datetime
-    updated_at: Optional[datetime] = None
+    updated_at: datetime | None = None
 
 
-# Product Schemas
 class ProductBase(BaseModel):
-    sku: str = Field(..., example="PROD-001")
-    name: str = Field(..., example="Widget Pro")
-    description: Optional[str] = None
-    price: float = Field(..., gt=0)
+    sku: str = Field(..., min_length=1, max_length=100)
+    name: str = Field(..., min_length=1, max_length=255)
+    description: str | None = None
+    price: Money = Field(..., gt=0)
     stock_level: int = Field(default=0, ge=0)
 
 
@@ -53,46 +50,60 @@ class ProductCreate(ProductBase):
 
 class ProductResponse(ProductBase):
     model_config = ConfigDict(from_attributes=True)
-    
     id: int
     created_at: datetime
-    updated_at: Optional[datetime] = None
+    updated_at: datetime | None = None
 
 
-# Order Schemas
-class OrderItem(BaseModel):
+class OrderItemCreate(BaseModel):
+    product_id: int = Field(..., gt=0)
+    quantity: int = Field(..., gt=0, le=10_000)
+
+
+class OrderItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
     product_id: int
-    quantity: int = Field(..., gt=0)
-    price: float = Field(..., gt=0)
+    product_name: str
+    sku: str
+    quantity: int
+    unit_price: Money
+    line_total: Money
 
 
-class OrderBase(BaseModel):
-    customer_id: int
-    total_amount: float = Field(default=0.0, ge=0)
-    discount_percent: float = Field(default=0.0, ge=0, le=100)
-    items: List[OrderItem] = Field(default_factory=list)
-    shipping_address: Optional[Dict[str, Any]] = None
-    notes: Optional[str] = None
-
-
-class OrderCreate(OrderBase):
-    pass
+class OrderCreate(BaseModel):
+    customer_id: int = Field(..., gt=0)
+    discount_percent: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
+    items: list[OrderItemCreate] = Field(..., min_length=1)
+    shipping_address: dict[str, Any] | None = None
+    notes: str | None = Field(None, max_length=4000)
+    idempotency_key: str | None = Field(None, min_length=8, max_length=100)
 
 
 class OrderUpdate(BaseModel):
-    status: Optional[OrderStatusEnum] = None
-    discount_percent: Optional[float] = Field(None, ge=0, le=100)
-    notes: Optional[str] = None
-    is_stuck: Optional[bool] = None
-    stuck_reason: Optional[str] = None
+    status: OrderStatusEnum | None = None
+    discount_percent: Decimal | None = Field(None, ge=0, le=100)
+    notes: str | None = Field(None, max_length=4000)
+    is_stuck: bool | None = None
+    stuck_reason: str | None = Field(None, max_length=255)
 
 
-class OrderResponse(OrderBase):
+class OrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    
+
     id: int
+    customer_id: int
     status: OrderStatusEnum
+    total_amount: Money
+    discount_percent: Money
+    refunded_amount: Money
+    inventory_reserved: bool
+    idempotency_key: str | None
+    items: list[OrderItemResponse]
+    shipping_address: dict[str, Any] | None = None
+    notes: str | None = None
     is_stuck: bool
-    stuck_reason: Optional[str] = None
+    stuck_reason: str | None = None
     created_at: datetime
-    updated_at: Optional[datetime] = None
+    updated_at: datetime | None = None

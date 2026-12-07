@@ -1,10 +1,11 @@
 """
 Audit models for tracking agent actions and execution traces.
 """
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, JSON, Text, Enum as SQLEnum
-from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
 import enum
+
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.sql import func
 
 from app.db.session import Base
 
@@ -56,6 +57,7 @@ class ExecutionTrace(Base):
     id = Column(Integer, primary_key=True, index=True)
     task_id = Column(String(100), unique=True, nullable=False, index=True)
     user_request = Column(Text, nullable=False)
+    requested_by = Column(Integer, ForeignKey("users.id"))
     agent_plan = Column(JSON)  # The plan returned by Agent Core
     nodes = Column(JSON)  # React Flow nodes
     edges = Column(JSON)  # React Flow edges

@@ -1,0 +1,151 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+
+import { RequireAuth } from '@/components/require-auth';
+import { useAuth } from '@/components/providers';
+import { approvalsApi } from '@/lib/api';
+import { formatDate, titleCase } from '@/lib/utils';
+import type { Approval } from '@/types';
+
+function ApprovalsContent() {
+  const { user } = useAuth();
+  const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setApprovals(await approvalsApi.list());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load approvals');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function decide(id: string, decision: 'approve' | 'reject') {
+    setBusyId(id);
+    setError(null);
+    try {
+      if (decision === 'approve') await approvalsApi.approve(id, reason[id]);
+      else await approvalsApi.reject(id, reason[id]);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to record decision');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const pending = approvals.filter((item) => item.status === 'pending');
+  const history = approvals.filter((item) => item.status !== 'pending');
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700">Human in the loop</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Approval inbox</h1>
+        <p className="mt-2 max-w-2xl text-slate-600">
+          High-risk agent actions stop here. Administrators approve or reject the exact tool call before any write is executed.
+        </p>
+      </div>
+
+      {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+
+      {loading ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-500">Loading approvals...</div>
+      ) : pending.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
+          <p className="font-medium text-slate-800">No pending approvals</p>
+          <p className="mt-1 text-sm text-slate-500">Run a refund or cancellation task to see the approval workflow.</p>
+        </div>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {pending.map((approval) => (
+            <article key={approval.id} className="rounded-2xl border border-orange-200 bg-white p-6 shadow-sm">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">Pending approval</span>
+                  <h2 className="mt-3 text-lg font-semibold text-slate-950">{approval.tool_name}</h2>
+                  <p className="mt-1 text-sm text-slate-600">{approval.description}</p>
+                </div>
+                <Link href={`/agent-flow?task=${approval.task_id}`} className="text-sm font-medium text-cyan-700 hover:underline">
+                  View trace
+                </Link>
+              </div>
+              <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-200">
+                {JSON.stringify(approval.parameters, null, 2)}
+              </pre>
+              <label className="mt-4 block text-sm font-medium text-slate-700">
+                Decision reason
+                <textarea
+                  value={reason[approval.id] ?? ''}
+                  onChange={(event) => setReason((current) => ({ ...current, [approval.id]: event.target.value }))}
+                  rows={2}
+                  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-cyan-500"
+                  placeholder="Optional context for the audit trail"
+                />
+              </label>
+              {user?.role === 'admin' ? (
+                <div className="mt-4 flex gap-3">
+                  <button
+                    onClick={() => decide(approval.id, 'approve')}
+                    disabled={busyId === approval.id}
+                    className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                  >
+                    Approve and resume
+                  </button>
+                  <button
+                    onClick={() => decide(approval.id, 'reject')}
+                    disabled={busyId === approval.id}
+                    className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    Reject
+                  </button>
+                </div>
+              ) : (
+                <p className="mt-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">Only an administrator can decide this action.</p>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {history.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-6 py-4">
+            <h2 className="font-semibold text-slate-900">Decision history</h2>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {history.map((approval) => (
+              <div key={approval.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-sm">
+                <div>
+                  <p className="font-medium text-slate-800">{approval.tool_name} <span className="ml-2 font-normal text-slate-500">{approval.task_id.slice(0, 8)}</span></p>
+                  <p className="mt-1 text-slate-500">{approval.decision_reason || 'No reason provided'}</p>
+                </div>
+                <div className="text-right">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${approval.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                    {titleCase(approval.status)}
+                  </span>
+                  <p className="mt-1 text-xs text-slate-400">{approval.decided_at ? formatDate(approval.decided_at) : ''}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default function ApprovalsPage() {
+  return <RequireAuth><ApprovalsContent /></RequireAuth>;
+}

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">Nexus OMS architecture</title>
+  <desc id="desc">A browser reaches Caddy and Next.js. FastAPI enforces policy, calls the deterministic planner, stores orders and approvals in PostgreSQL, and exposes metrics to Prometheus. High-risk writes pause for administrator approval.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker>
+    <linearGradient id="header" x1="0" x2="1"><stop stop-color="#0f172a"/><stop offset="1" stop-color="#164e63"/></linearGradient>
+  </defs>
+  <rect width="1200" height="640" rx="24" fill="#f8fafc"/>
+  <rect x="24" y="24" width="1152" height="82" rx="18" fill="url(#header)"/>
+  <text x="52" y="62" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="700" fill="white">Nexus OMS — policy-enforced agent automation</text>
+  <text x="52" y="87" font-family="Inter,Arial,sans-serif" font-size="13" fill="#a5f3fc">The planner proposes. Application policy decides. Humans control high-risk writes.</text>
+
+  <rect x="54" y="146" width="180" height="88" rx="14" fill="white" stroke="#cbd5e1"/>
+  <text x="144" y="181" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="700" fill="#0f172a">Browser</text>
+  <text x="144" y="204" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" fill="#64748b">Operator · Admin · Viewer</text>
+
+  <rect x="280" y="146" width="180" height="88" rx="14" fill="white" stroke="#cbd5e1"/>
+  <text x="370" y="181" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="700" fill="#0f172a">Caddy</text>
+  <text x="370" y="204" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" fill="#64748b">TLS · routing · headers</text>
+
+  <rect x="506" y="146" width="200" height="88" rx="14" fill="white" stroke="#cbd5e1"/>
+  <text x="606" y="181" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="700" fill="#0f172a">Next.js frontend</text>
+  <text x="606" y="204" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" fill="#64748b">Dashboard · trace · approvals</text>
+
+  <path d="M234 190 H274" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M460 190 H500" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M706 190 H746" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="752" y="128" width="388" height="284" rx="20" fill="#ecfeff" stroke="#67e8f9" stroke-dasharray="6 5"/>
+  <text x="774" y="155" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.5" fill="#0e7490">APPLICATION TRUST BOUNDARY</text>
+
+  <rect x="774" y="178" width="344" height="92" rx="14" fill="#0f172a"/>
+  <text x="946" y="211" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="white">FastAPI + domain services</text>
+  <text x="946" y="235" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" fill="#a5f3fc">JWT roles · tool registry · state machine · pricing</text>
+  <text x="946" y="254" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#94a3b8">Transactional writes · idempotency · audit attribution</text>
+
+  <rect x="774" y="296" width="160" height="88" rx="14" fill="white" stroke="#a5f3fc"/>
+  <text x="854" y="329" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#0f172a">Agent Core</text>
+  <text x="854" y="351" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#64748b">Deterministic planner</text>
+
+  <rect x="958" y="296" width="160" height="88" rx="14" fill="white" stroke="#a5f3fc"/>
+  <text x="1038" y="329" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#0f172a">PostgreSQL</text>
+  <text x="1038" y="351" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#64748b">Orders · approvals · audit</text>
+
+  <path d="M854 296 V278" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M1038 296 V278" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="506" y="466" width="200" height="90" rx="14" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="606" y="498" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#9a3412">Human approval gate</text>
+  <text x="606" y="520" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#9a3412">Exact action + parameters</text>
+  <text x="606" y="538" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#9a3412">Approve and resume / reject</text>
+
+  <path d="M820 270 V438 H706" stroke="#f97316" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow)"/>
+  <path d="M506 511 H360 V282 H774" stroke="#f97316" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow)"/>
+
+  <rect x="54" y="466" width="180" height="90" rx="14" fill="white" stroke="#cbd5e1"/>
+  <text x="144" y="498" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#0f172a">Prometheus</text>
+  <text x="144" y="520" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#64748b">Metrics · latency · failures</text>
+  <path d="M234 511 H774" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="774" y="466" width="344" height="90" rx="14" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="946" y="497" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#0f172a">Evidence and operations</text>
+  <text x="946" y="520" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#64748b">Structured JSON logs · X-Request-ID · readiness probes</text>
+  <text x="946" y="538" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#64748b">CI migrations + seed + backend integration tests</text>
+</svg>

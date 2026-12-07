@@ -1,186 +1,192 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { ordersApi, agentApi } from '@/lib/api';
-import { formatCurrency, getStatusColor } from '@/lib/utils';
-import { Order, AgentTaskResponse } from '@/types';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowRight, Bot, Search, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
 
-export default function DashboardPage() {
+import { RequireAuth } from '@/components/require-auth';
+import { useAuth } from '@/components/providers';
+import { agentApi, ordersApi } from '@/lib/api';
+import { formatCurrency, getStatusColor, titleCase } from '@/lib/utils';
+import type { Order } from '@/types';
+
+type Filter = 'all' | 'stuck' | 'active';
+
+function DashboardContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
   const selectedOrderId = searchParams.get('order');
-  
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [runningTask, setRunningTask] = useState(false);
-  const [taskResult, setTaskResult] = useState<AgentTaskResponse | null>(null);
   const [taskInput, setTaskInput] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     async function loadOrders() {
+      setLoading(true);
+      setError(null);
       try {
         const data = await ordersApi.list(undefined, 0, 100);
         setOrders(data);
-        
-        // Pre-fill task input if order is selected
         if (selectedOrderId) {
-          const order = data.find((o: Order) => o.id === parseInt(selectedOrderId));
-          if (order && order.is_stuck) {
-            setTaskInput(`Fix stuck order #${order.id}. It's stuck because: ${order.stuck_reason}. Check the order details and determine the best action to resolve this.`);
+          const order = data.find((item) => item.id === Number(selectedOrderId));
+          if (order?.is_stuck) {
+            setTaskInput(`Investigate stuck order #${order.id}. Reason: ${order.stuck_reason}. Check the order details and recommend the safest next action.`);
           }
         }
-      } catch (error) {
-        console.error('Failed to load orders:', error);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to load orders');
       } finally {
         setLoading(false);
       }
     }
-    loadOrders();
+    void loadOrders();
   }, [selectedOrderId]);
 
-  const handleRunAgent = async () => {
-    if (!taskInput.trim()) return;
-    
+  const selectedOrder = orders.find((order) => order.id === Number(selectedOrderId));
+  const stuckOrders = orders.filter((order) => order.is_stuck);
+  const filteredOrders = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return orders.filter((order) => {
+      if (filter === 'stuck' && !order.is_stuck) return false;
+      if (filter === 'active' && !['pending', 'processing', 'stuck'].includes(order.status)) return false;
+      if (!term) return true;
+      return `#${order.id} customer #${order.customer_id} ${order.status} ${order.stuck_reason ?? ''}`.toLowerCase().includes(term);
+    });
+  }, [orders, filter, search]);
+
+  async function handleRunAgent() {
+    if (!taskInput.trim() || !selectedOrder) return;
     setRunningTask(true);
+    setError(null);
     try {
-      const result = await agentApi.runTask(taskInput, selectedOrderId ? parseInt(selectedOrderId) : undefined);
-      setTaskResult(result);
-      
-      // Redirect to flow visualization
-      if (result.task_id) {
-        window.location.href = `/agent-flow?task=${result.task_id}`;
-      }
-    } catch (error) {
-      console.error('Failed to run agent task:', error);
-      alert('Failed to run agent task. Make sure Agent Core (Project 1) is running.');
+      const result = await agentApi.runTask(taskInput, selectedOrder.id);
+      router.push(`/agent-flow?task=${result.task_id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to run agent task');
     } finally {
       setRunningTask(false);
     }
-  };
-
-  const stuckOrders = orders.filter(o => o.is_stuck);
-  const normalOrders = orders.filter(o => !o.is_stuck);
-
-  if (loading) {
-    return <div className="text-center py-12">Loading orders...</div>;
   }
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Order Management</h1>
-        <p className="text-gray-600 mt-2">View and manage all orders. Use AI Agent to fix stuck orders.</p>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700">Order operations</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Order queue</h1>
+          <p className="mt-2 text-sm text-slate-500">Investigate exceptions, inspect order state, and invoke the agent with full context.</p>
+        </div>
+        <div className="flex gap-2">
+          {(['all', 'stuck', 'active'] as Filter[]).map((item) => (
+            <button key={item} onClick={() => setFilter(item)} className={`rounded-xl px-4 py-2 text-sm font-medium capitalize transition ${filter === item ? 'bg-slate-950 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>{item}</button>
+          ))}
+        </div>
       </div>
 
-      {/* Agent Task Input */}
-      {selectedOrderId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">
-            Ask Agent to Fix Order #{selectedOrderId}
-          </h2>
-          <textarea
-            value={taskInput}
-            onChange={(e) => setTaskInput(e.target.value)}
-            className="w-full px-4 py-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            rows={4}
-            placeholder="Describe what you want the agent to do..."
-          />
-          <button
-            onClick={handleRunAgent}
-            disabled={runningTask || !taskInput.trim()}
-            className="mt-4 px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-          >
-            {runningTask ? 'Running Agent...' : 'Run Agent Task'}
-          </button>
-        </div>
+      {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+
+      {selectedOrder && (
+        <section className="overflow-hidden rounded-2xl border border-cyan-200 bg-white shadow-lg shadow-cyan-950/5">
+          <div className="flex flex-col gap-4 bg-slate-950 px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">Agent workbench</p>
+              <h2 className="mt-1 text-xl font-semibold">Order #{selectedOrder.id}</h2>
+              <p className="mt-1 text-sm text-slate-300">{selectedOrder.stuck_reason ?? 'No exception reason recorded'}</p>
+            </div>
+            <button onClick={() => { setTaskInput(''); router.push('/dashboard'); }} className="inline-flex items-center gap-2 self-start rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-200 hover:bg-white/10"><X size={14} /> Close</button>
+          </div>
+          <div className="grid gap-6 p-6 lg:grid-cols-[1fr_0.65fr]">
+            <div>
+              <label htmlFor="task" className="text-sm font-medium text-slate-800">What should the agent investigate?</label>
+              <textarea id="task" value={taskInput} onChange={(event) => setTaskInput(event.target.value)} rows={5} className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm leading-relaxed outline-none transition focus:border-cyan-500 focus:bg-white focus:ring-2 focus:ring-cyan-100" placeholder="Describe the outcome you want..." />
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button onClick={handleRunAgent} disabled={runningTask || !taskInput.trim() || user?.role === 'viewer'} className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-cyan-600 disabled:cursor-not-allowed disabled:opacity-40">
+                  {runningTask ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Send size={15} />}
+                  {runningTask ? 'Running plan...' : 'Run agent task'}
+                </button>
+                <button onClick={() => setTaskInput(`Cancel order #${selectedOrder.id} after verifying its details.`)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50">Try a cancellation</button>
+                {user?.role === 'viewer' && <span className="text-xs text-slate-400">Viewer role is read-only.</span>}
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Order context</p>
+              <dl className="mt-4 space-y-3 text-sm">
+                <div className="flex justify-between gap-4"><dt className="text-slate-500">Status</dt><dd className="font-medium text-slate-800">{titleCase(selectedOrder.status)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-slate-500">Total</dt><dd className="font-medium text-slate-800">{formatCurrency(selectedOrder.total_amount)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-slate-500">Items</dt><dd className="font-medium text-slate-800">{selectedOrder.items.length}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-slate-500">Inventory</dt><dd className="font-medium text-slate-800">{selectedOrder.inventory_reserved ? 'Reserved' : 'Released / consumed'}</dd></div>
+              </dl>
+              <div className="mt-5 flex items-start gap-2 rounded-lg bg-white p-3 text-xs leading-relaxed text-slate-500"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-600" />High-risk actions will pause for administrator approval.</div>
+            </div>
+          </div>
+        </section>
       )}
 
-      {/* Stuck Orders */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="px-6 py-4 border-b border-gray-200 bg-orange-50">
-          <h2 className="text-lg font-semibold text-orange-800">
-            🚨 Stuck Orders ({stuckOrders.length})
-          </h2>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-semibold text-slate-950">{filter === 'stuck' ? 'Stuck orders' : filter === 'active' ? 'Active orders' : 'All orders'}</h2>
+            <p className="mt-1 text-sm text-slate-500">{filteredOrders.length} shown · {stuckOrders.length} stuck in the loaded dataset</p>
+          </div>
+          <label className="relative block sm:w-72">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search order, customer, status..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-cyan-400 focus:bg-white" />
+          </label>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Order ID</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Stuck Reason</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {stuckOrders.map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#{order.id}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Customer #{order.customer_id}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(order.status)}`}>
-                      {order.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {formatCurrency(order.total_amount)}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-500">{order.stuck_reason}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <a 
-                      href={`/dashboard?order=${order.id}`}
-                      className="text-blue-600 hover:text-blue-900 text-sm font-medium"
-                    >
-                      Fix with Agent →
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        {loading ? (
+          <div className="space-y-3 p-6">{[1, 2, 3, 4].map((item) => <div key={item} className="h-14 animate-pulse rounded-xl bg-slate-100" />)}</div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="p-12 text-center"><Search className="mx-auto text-slate-300" size={28} /><p className="mt-3 font-medium text-slate-700">No matching orders</p><p className="mt-1 text-sm text-slate-400">Try another filter or search term.</p></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                <tr><th className="px-6 py-3 font-medium">Order</th><th className="px-6 py-3 font-medium">Customer</th><th className="px-6 py-3 font-medium">Status</th><th className="px-6 py-3 font-medium">Total</th><th className="px-6 py-3 font-medium">Exception</th><th className="px-6 py-3 text-right font-medium">Action</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredOrders.map((order) => (
+                  <tr key={order.id} className={`transition hover:bg-slate-50 ${selectedOrderId === String(order.id) ? 'bg-cyan-50/60' : ''}`}>
+                    <td className="px-6 py-4 font-semibold text-slate-900">#{order.id}</td>
+                    <td className="px-6 py-4 text-slate-500">Customer #{order.customer_id}</td>
+                    <td className="px-6 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusColor(order.status)}`}>{titleCase(order.status)}</span></td>
+                    <td className="px-6 py-4 text-slate-700">{formatCurrency(order.total_amount)}</td>
+                    <td className="max-w-xs px-6 py-4 text-slate-500">{order.is_stuck ? <span className="inline-flex items-center gap-1.5 text-orange-700"><AlertTriangle size={14} /> {order.stuck_reason}</span> : <span className="text-slate-300">—</span>}</td>
+                    <td className="px-6 py-4 text-right">
+                      {order.is_stuck && user?.role !== 'viewer' ? (
+                        <Link href={`/dashboard?order=${order.id}`} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-cyan-700 hover:text-cyan-900">Investigate <ArrowRight size={14} /></Link>
+                      ) : (
+                        <span className="text-xs text-slate-300">No action</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-      {/* All Orders */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">All Orders ({normalOrders.length})</h2>
-        </div>
-        <div className="overflow-x-auto max-h-96">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Order ID</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {normalOrders.slice(0, 20).map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#{order.id}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Customer #{order.customer_id}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(order.status)}`}>
-                      {order.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {formatCurrency(order.total_amount)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(order.created_at).toLocaleDateString()}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
+        <Sparkles size={18} className="mt-0.5 shrink-0 text-cyan-600" />
+        <p><span className="font-medium text-slate-800">Portfolio demo tip:</span> choose a stuck order, run the pre-filled investigation, then try a cancellation to see the human approval boundary in action.</p>
+        <Bot size={18} className="ml-auto hidden shrink-0 text-slate-300 sm:block" />
       </div>
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <RequireAuth>
+      <Suspense fallback={<div className="py-12 text-center text-gray-600">Loading orders...</div>}>
+        <DashboardContent />
+      </Suspense>
+    </RequireAuth>
   );
 }
