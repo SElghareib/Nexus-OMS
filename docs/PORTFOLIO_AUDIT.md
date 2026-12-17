@@ -57,10 +57,10 @@ That makes the backend package import path explicit for the console-script invoc
 
 The reviewed Dependabot updates exposed two separate concerns:
 
-- The Uvicorn update PR also encountered the backend test-collection import failure.
-- The FastAPI update PR selected a FastAPI release whose Pydantic requirement conflicts with the repository's pinned Pydantic version.
+- The Uvicorn update PR and FastAPI update PR each encountered the earlier backend test-collection import failure.
+- The FastAPI update also conflicted with the pinned Pydantic 2.5.3 version.
 
-Do not merge the FastAPI update independently. Update the related dependency constraints together, run the full test suite, and review release notes before accepting the upgrade.
+This review branch aligns FastAPI 0.167.0, Pydantic 2.14.4, and Uvicorn 0.56.0 together. The updated full CI run passed for backend, frontend, and agent-core, and CodeQL passed. Keep the dependency changes grouped; do not reintroduce one package update without checking its peer constraints.
 
 ### P1 — Verify the demo from a clean environment
 
