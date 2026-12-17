@@ -58,7 +58,7 @@ function ApprovalsContent() {
         </p>
       </div>
 
-      {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
 
       {loading ? (
         <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-500">Loading approvals...</div>
@@ -101,14 +101,14 @@ function ApprovalsContent() {
                     disabled={busyId === approval.id}
                     className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                   >
-                    Approve and resume
+                    {busyId === approval.id ? 'Approving…' : 'Approve and resume'}
                   </button>
                   <button
                     onClick={() => decide(approval.id, 'reject')}
                     disabled={busyId === approval.id}
                     className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                   >
-                    Reject
+                    {busyId === approval.id ? 'Saving…' : 'Reject'}
                   </button>
                 </div>
               ) : (
