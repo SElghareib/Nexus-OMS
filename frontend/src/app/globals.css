@@ -67,3 +67,24 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+.mobile-nav {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.mobile-nav::-webkit-scrollbar { display: none; }
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(34, 211, 238, 0.75);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .react-flow__controls { transform: scale(.9); transform-origin: bottom left; }
+  .react-flow__minimap { max-width: 112px; max-height: 76px; }
+}
