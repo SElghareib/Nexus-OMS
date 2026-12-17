@@ -144,7 +144,8 @@ function DashboardContent() {
         ) : filteredOrders.length === 0 ? (
           <div className="p-12 text-center"><Search className="mx-auto text-slate-300" size={28} /><p className="mt-3 font-medium text-slate-700">No matching orders</p><p className="mt-1 text-sm text-slate-400">Try another filter or search term.</p></div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                 <tr><th className="px-6 py-3 font-medium">Order</th><th className="px-6 py-3 font-medium">Customer</th><th className="px-6 py-3 font-medium">Status</th><th className="px-6 py-3 font-medium">Total</th><th className="px-6 py-3 font-medium">Exception</th><th className="px-6 py-3 text-right font-medium">Action</th></tr>
@@ -169,6 +170,24 @@ function DashboardContent() {
               </tbody>
             </table>
           </div>
+          <div className="grid gap-3 p-3 md:hidden">
+            {filteredOrders.map((order) => (
+              <article key={order.id} className={`rounded-xl border p-4 ${selectedOrderId === String(order.id) ? 'border-cyan-300 bg-cyan-50/50' : 'border-slate-200 bg-white'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div><p className="font-semibold text-slate-950">Order #{order.id}</p><p className="mt-1 text-xs text-slate-500">Customer #{order.customer_id}</p></div>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${getStatusColor(order.status)}`}>{titleCase(order.status)}</span>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">Order total</span><strong className="text-sm text-slate-900">{formatCurrency(order.total_amount)}</strong></div>
+                {order.is_stuck && <p className="mt-3 flex items-start gap-2 rounded-lg bg-orange-50 p-3 text-xs leading-relaxed text-orange-800"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{order.stuck_reason}</p>}
+                <div className="mt-3 flex justify-end">
+                  {order.is_stuck && user?.role !== 'viewer' ? (
+                    <Link href={`/dashboard?order=${order.id}`} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-cyan-500 px-3.5 text-xs font-semibold text-white hover:bg-cyan-600">Investigate <ArrowRight size={14} /></Link>
+                  ) : <span className="py-2 text-xs text-slate-400">No action required</span>}
+                </div>
+              </article>
+            ))}
+          </div>
+          </>
         )}
       </section>
 

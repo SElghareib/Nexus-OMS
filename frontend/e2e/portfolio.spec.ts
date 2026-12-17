@@ -134,6 +134,8 @@ test('mobile dashboard remains usable', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
   await expect(page.getByText('Exception queue')).toBeVisible();
+  await expect(page.getByText('Order #12')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Investigate/ })).toBeVisible();
   await page.screenshot({ path: 'screenshots/mobile-dashboard.png', fullPage: true });
 });
 
