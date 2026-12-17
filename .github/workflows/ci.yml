@@ -67,7 +67,7 @@ jobs:
       - run: alembic upgrade head
       - run: pytest -q
       - run: python -m app.db.seed
-      - run: python scripts/smoke_postgres.py
+      - run: python -m scripts.smoke_postgres
       - run: python -m compileall -q app scripts
       - run: python -c "from app.main import app; print(app.title)"
 
