@@ -35,7 +35,9 @@ These artifacts should be maintained and verified, not recreated.
 
 ### P0 — Restore a green backend CI run
 
-The current workflow launches the backend test suite with `pytest -q` from the `backend` working directory. The latest reviewed main-branch CI run failed during test collection with:
+The current workflow launches the backend test suite with `pytest -q` from the `backend` working directory. The original pull-request rerun confirmed that the explicit pytest `pythonpath` setting fixed package discovery: Ruff passed and **13 backend tests passed**. The next step then failed because `python scripts/smoke_postgres.py` launches a file path without adding the backend project root to Python's import path. The CI workflow now invokes that check as a module (`python -m scripts.smoke_postgres`), which preserves the backend root on the module search path. The updated workflow still needs a green run before this can be called closed.
+
+The original main-branch failure during test collection was:
 
 ```text
 ModuleNotFoundError: No module named 'app'
