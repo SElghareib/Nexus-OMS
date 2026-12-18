@@ -139,7 +139,7 @@ export interface FlowNode {
   id: string;
   type: 'plan' | 'tool' | 'result';
   label: string;
-  status: 'pending' | 'running' | 'success' | 'failed' | 'waiting_approval';
+  status: 'pending' | 'running' | 'success' | 'failed' | 'waiting_approval' | 'degraded';
   data: Record<string, any>;
   position: { x: number; y: number };
 }
