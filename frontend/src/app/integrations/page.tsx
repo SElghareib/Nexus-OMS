@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Activity, BookOpen, CheckCircle2, CircleAlert, ExternalLink, KeyRound, Search, ShieldCheck, Unplug } from 'lucide-react';
+import { Activity, BookOpen, ExternalLink, KeyRound, Search, ShieldCheck, Unplug } from 'lucide-react';
 
 import { RequireAuth } from '@/components/require-auth';
 import { useAuth } from '@/components/providers';
@@ -179,7 +179,7 @@ function IntegrationsContent() {
                     </div>
                   )}
                   <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                    <Link href={provider.id === 'aegis' ? 'https://github.com/SElghareib/Aegis-dashboard' : 'https://github.com/SElghareib/Agentic-RAG'} target="_blank" className="text-xs font-medium text-cyan-700 hover:text-cyan-900">Service repository</Link>
+                    <Link href={provider.id === 'aegis' ? 'https://github.com/SElghareib/Aegis-dashboard' : 'https://github.com/SElghareib/Agentic-RAG'} target="_blank" rel="noreferrer" className="text-xs font-medium text-cyan-700 hover:text-cyan-900">Service repository</Link>
                     <button type="button" disabled={!configured || testing !== null} onClick={() => void testConnection(provider.id)} className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
                       <Activity size={14} /> {testing === provider.id ? 'Testing…' : 'Test connection'}
                     </button>
