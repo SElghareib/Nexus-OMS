@@ -3,15 +3,29 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Bot, Search, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bot, Plus, Search, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
 
 import { RequireAuth } from '@/components/require-auth';
+import { CreateOrderForm } from '@/components/create-order-form';
 import { useAuth } from '@/components/providers';
 import { agentApi, ordersApi } from '@/lib/api';
 import { formatCurrency, getStatusColor, titleCase } from '@/lib/utils';
 import type { Order } from '@/types';
 
 type Filter = 'all' | 'stuck' | 'active';
+
+function approvalPathFor(order: Order): string {
+  if (['pending', 'processing', 'stuck'].includes(order.status)) {
+    return 'Cancellation may require administrator approval';
+  }
+  if (['delivered', 'cancelled'].includes(order.status)) {
+    return order.refunded_amount < order.total_amount
+      ? 'Refund may require administrator approval'
+      : 'No refundable balance remains';
+  }
+  if (order.status === 'shipped') return 'Refund can be considered after delivery';
+  return 'No further refund or cancellation action available';
+}
 
 function DashboardContent() {
   const router = useRouter();
@@ -25,6 +39,8 @@ function DashboardContent() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadOrders() {
@@ -82,14 +98,40 @@ function DashboardContent() {
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Order queue</h1>
           <p className="mt-2 text-sm text-slate-500">Investigate exceptions, inspect order state, and invoke the agent with full context.</p>
         </div>
-        <div className="flex gap-2">
-          {(['all', 'stuck', 'active'] as Filter[]).map((item) => (
-            <button key={item} onClick={() => setFilter(item)} className={`rounded-xl px-4 py-2 text-sm font-medium capitalize transition ${filter === item ? 'bg-slate-950 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>{item}</button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-2">
+            {(['all', 'stuck', 'active'] as Filter[]).map((item) => (
+              <button key={item} onClick={() => setFilter(item)} className={`rounded-xl px-4 py-2 text-sm font-medium capitalize transition ${filter === item ? 'bg-slate-950 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>{item}</button>
+            ))}
+          </div>
+          {user?.role !== 'viewer' && (
+            <button
+              type="button"
+              onClick={() => { setNotice(null); setCreateOpen((open) => !open); }}
+              className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-600"
+            >
+              <Plus size={16} /> New order
+            </button>
+          )}
         </div>
       </div>
 
-      {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
+      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+
+      {createOpen && (
+        <CreateOrderForm
+          onCancel={() => setCreateOpen(false)}
+          onCreated={(createdOrder) => {
+            setOrders((current) => [createdOrder, ...current.filter((order) => order.id !== createdOrder.id)]);
+            setFilter('all');
+            setSearch('');
+            setCreateOpen(false);
+            setNotice(`Order #${createdOrder.id} was created. Inventory has been reserved.`);
+            router.replace('/dashboard');
+          }}
+        />
+      )}
 
       {selectedOrder && (
         <section className="overflow-hidden rounded-2xl border border-cyan-200 bg-white shadow-lg shadow-cyan-950/5">
@@ -157,7 +199,7 @@ function DashboardContent() {
                     <td className="px-6 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusColor(order.status)}`}>{titleCase(order.status)}</span></td>
                     <td className="px-6 py-4 text-slate-700">{formatCurrency(order.total_amount)}</td>
                     <td className="max-w-xs px-6 py-4 text-slate-500">{order.is_stuck ? <span className="inline-flex items-center gap-1.5 text-orange-700"><AlertTriangle size={14} /> {order.stuck_reason}</span> : <span className="text-slate-300">—</span>}</td>
-                    <td className="px-6 py-4"><span className="inline-flex max-w-[190px] rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs leading-5 text-amber-800">{['cancelled', 'refunded'].includes(order.status) ? 'Check available actions for this state' : 'Refund / cancellation may require admin approval'}</span></td>
+                    <td className="px-6 py-4"><span className={`inline-flex max-w-[220px] rounded-lg px-2.5 py-1.5 text-xs leading-5 ${['pending', 'processing', 'stuck', 'delivered', 'cancelled'].includes(order.status) && order.refunded_amount < order.total_amount ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{approvalPathFor(order)}</span></td>
                     <td className="px-6 py-4 text-right">
                       {order.is_stuck && user?.role !== 'viewer' ? (
                         <Link href={`/dashboard?order=${order.id}`} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-cyan-700 hover:text-cyan-900">Investigate <ArrowRight size={14} /></Link>
