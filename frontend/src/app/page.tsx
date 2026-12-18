@@ -66,8 +66,8 @@ function DashboardContent() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
-              Investigate exceptions <ArrowRight size={16} />
+            <Link href="/agent-flow" className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
+              View agent runs <ArrowRight size={16} />
             </Link>
             {user?.role === 'admin' && (
               <Link href="/approvals" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
