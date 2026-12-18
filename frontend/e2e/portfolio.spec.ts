@@ -198,7 +198,7 @@ test('agent approval workflow is visible end to end', async ({ page }) => {
   await expect(page).toHaveURL(/agent-flow\?task=demo-task-0001/);
   await expect(page.getByRole('heading', { name: 'Agent execution trace' })).toBeVisible();
   await expect(page.getByText('Policy evidence for this approval')).toBeVisible();
-  await expect(page.getByText('Cancellation policy').first()).toBeVisible();
+  await expect(page.getByTestId('rf__node-step_2_approval').getByText('Cancellation policy · aegis')).toBeVisible();
   await page.screenshot({ path: 'screenshots/agent-flow.png', fullPage: true });
   await page.getByRole('link', { name: /Review pending approval/ }).click();
   await expect(page.getByRole('heading', { name: 'Approval inbox' })).toBeVisible();
