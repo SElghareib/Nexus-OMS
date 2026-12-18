@@ -111,6 +111,9 @@ export const agentApi = {
   getFlowData(taskId: string) {
     return request<FlowData>(`/api/v1/agent/flow/${encodeURIComponent(taskId)}`);
   },
+  getRecentFlows(limit = 20) {
+    return request<FlowData[]>(`/api/v1/flow/recent?limit=${limit}`);
+  },
   healthCheck() {
     return request<{ status: string; agent_core: string }>('/api/v1/agent/health');
   },

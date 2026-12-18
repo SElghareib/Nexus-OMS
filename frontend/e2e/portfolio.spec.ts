@@ -48,6 +48,16 @@ async function mockApi(page: Page, authenticated = true, role = 'admin') {
     contentType: 'application/json',
     body: JSON.stringify({ status: 'healthy', agent_core: 'connected' }),
   }));
+  await page.route('**/api/v1/flow/recent?limit=20', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([{
+      task_id: 'demo-task-0001',
+      status: 'waiting_approval',
+      nodes: [{ id: 'start', type: 'plan', label: 'Task Received', status: 'success', data: { request: 'Cancel order #12' }, position: { x: 0, y: 100 } }],
+      edges: [],
+    }]),
+  }));
   await page.route('**/api/v1/agent/run', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -109,6 +119,17 @@ test('operator can sign in and inspect the command center', async ({ page }) => 
   await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
   await expect(page.getByText('Exception queue')).toBeVisible();
   await page.screenshot({ path: 'screenshots/dashboard.png', fullPage: true });
+});
+
+test('Agent Flow navigation opens recent runs instead of an empty trace', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/agent-flow');
+  await expect(page.getByRole('heading', { name: 'Recent agent runs' })).toBeVisible();
+  await expect(page.getByText('Cancel order #12')).toBeVisible();
+  await page.screenshot({ path: 'screenshots/agent-runs.png', fullPage: true });
+  await page.getByRole('link', { name: 'View trace' }).click();
+  await expect(page).toHaveURL(/agent-flow\?task=demo-task-0001/);
+  await expect(page.getByRole('heading', { name: 'Agent execution trace' })).toBeVisible();
 });
 
 test('agent approval workflow is visible end to end', async ({ page }) => {
