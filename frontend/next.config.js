@@ -17,6 +17,14 @@ const nextConfig = {
         destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/openapi.json`,
       },
       {
+        source: '/openapi.json',
+        destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/openapi.json`,
+      },
+      {
+        source: '/docs/oauth2-redirect',
+        destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/docs/oauth2-redirect`,
+      },
+      {
         source: '/health',
         destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/health`,
       },
