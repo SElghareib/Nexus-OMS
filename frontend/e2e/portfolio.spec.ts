@@ -213,6 +213,13 @@ test('mobile dashboard remains usable', async ({ page }) => {
 });
 
 
+test('operator cannot access the administrator approval inbox', async ({ page }) => {
+  await mockApi(page, true, 'operator');
+  await page.goto('/approvals');
+  await expect(page.getByRole('heading', { name: 'Administrator access required' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Approval inbox' })).toHaveCount(0);
+});
+
 test('viewer is read-only and cannot invoke agent actions', async ({ page }) => {
   await mockApi(page, true, 'viewer');
   await page.goto('/dashboard?order=12');
