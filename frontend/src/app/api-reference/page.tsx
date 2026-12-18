@@ -96,7 +96,7 @@ function EndpointCard({ endpoint }: { endpoint: (typeof endpoints)[number] }) {
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <span className={\`rounded-md px-2.5 py-1 font-mono text-[11px] font-bold \${methodTone}\`}>
+        <span className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-bold ${methodTone}`}>
           {endpoint.method}
         </span>
         <code className="break-all text-sm font-semibold text-slate-900">{endpoint.path}</code>
