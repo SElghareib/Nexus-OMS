@@ -1,5 +1,8 @@
+'use client';
+
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { useAuth } from '@/components/providers';
 import { ArrowRight, Bot, CheckCircle2, Database, GitBranch, ShieldCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -22,6 +25,9 @@ const evidence = [
 ];
 
 export default function CaseStudyPage() {
+  const { user } = useAuth();
+  const demoHref = user ? '/' : '/login';
+  const demoLabel = user ? 'Return to command center' : 'Open live demo';
   return (
     <main>
       <section className="relative overflow-hidden bg-slate-950 px-4 py-20 text-white sm:px-6 lg:px-8 lg:py-28">
@@ -32,7 +38,7 @@ export default function CaseStudyPage() {
           <h1 className="mt-6 max-w-4xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">Nexus OMS: automation that knows when to ask for help.</h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-300">An order management platform where an agent can investigate exceptions and propose writes—but cannot bypass policy, inventory rules, or human approval.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/login" className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">Open live demo <ArrowRight size={16} /></Link>
+            <Link href={demoHref} className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">{demoLabel} <ArrowRight size={16} /></Link>
             <a href="https://github.com/SElghareib/Nexus-OMS" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">View source</a>
           </div>
           <div className="mt-14 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -122,7 +128,7 @@ export default function CaseStudyPage() {
       <section className="mx-auto max-w-4xl px-4 py-20 text-center sm:px-6">
         <h2 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">See the full approval loop in under two minutes.</h2>
         <p className="mx-auto mt-4 max-w-2xl text-slate-600">Sign in as an operator, investigate a stuck order, propose a cancellation, then approve or reject it as an administrator.</p>
-        <Link href="/login" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">Launch the demo <ArrowRight size={16} /></Link>
+        <Link href={demoHref} className="mt-8 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">{user ? "Return to your workspace" : "Launch the demo"} <ArrowRight size={16} /></Link>
       </section>
     </main>
   );
