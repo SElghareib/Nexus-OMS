@@ -29,7 +29,11 @@ function ApprovalsContent() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  const isAdmin = user?.role === 'admin';
+
+  useEffect(() => {
+    if (isAdmin) void load();
+  }, [isAdmin, load]);
 
   async function decide(id: string, decision: 'approve' | 'reject') {
     if (!reason[id]?.trim()) {
@@ -51,6 +55,22 @@ function ApprovalsContent() {
 
   const pending = approvals.filter((item) => item.status === 'pending');
   const history = approvals.filter((item) => item.status !== 'pending');
+
+  if (!isAdmin) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+        <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Administrator access required</h1>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-600">
+            Approval decisions are restricted to administrators. Operators can follow a task from its execution trace, but cannot access the approval inbox.
+          </p>
+          <Link href="/" className="mt-6 inline-flex items-center rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">
+            Return to command center
+          </Link>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
