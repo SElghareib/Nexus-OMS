@@ -99,7 +99,7 @@ function AgentFlowContent() {
             <GitBranch className="mx-auto text-cyan-600" size={30} />
             <h2 className="mt-4 text-lg font-semibold text-slate-900">No agent runs yet</h2>
             <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500">
-              Start by investigating a stuck order. Your agent's plan and each tool call will appear here as an inspectable execution trace.
+              Start by investigating a stuck order. Your agent&apos;s plan and each tool call will appear here as an inspectable execution trace.
             </p>
             <Link href="/dashboard" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-cyan-600">
               Open order queue <ArrowUpRight size={15} />
