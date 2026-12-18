@@ -262,3 +262,30 @@ async def test_agent_api_persists_approval(context, monkeypatch):
     async with session_factory() as session:
         approval = await session.get(Approval, body["pending_actions"][0]["approval_id"])
         assert approval.status == ApprovalStatus.PENDING
+
+
+
+@pytest.mark.asyncio
+async def test_catalog_lookups_are_authenticated_and_expose_order_form_fields(context):
+    client, _, ids = context
+
+    assert (await client.get("/api/v1/customers")).status_code == 401
+    assert (await client.get("/api/v1/products")).status_code == 401
+
+    admin_headers = await login(client, "admin@nexus.dev", "NexusAdmin123!")
+    customers = await client.get("/api/v1/customers", headers=admin_headers)
+    products = await client.get("/api/v1/products", headers=admin_headers)
+
+    assert customers.status_code == 200
+    assert products.status_code == 200
+    assert any(item["id"] == ids["customer_id"] and item["name"] == "Customer" for item in customers.json())
+    assert any(
+        item["id"] == ids["product_id"]
+        and item["sku"] == "API-001"
+        and item["stock_level"] == 10
+        and item["price"] == 25.0
+        for item in products.json()
+    )
+
+    viewer_headers = await login(client, "viewer@nexus.dev", "NexusViewer123!")
+    assert (await client.get("/api/v1/products", headers=viewer_headers)).status_code == 200
