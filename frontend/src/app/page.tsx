@@ -51,7 +51,6 @@ function DashboardContent() {
   }, []);
 
   const stuckOrders = recentOrders.filter((order) => order.is_stuck).slice(0, 5);
-  const firstName = user?.full_name.split(' ')[0] ?? 'Operator';
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
@@ -61,18 +60,20 @@ function DashboardContent() {
         <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300">Operations command center</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Welcome back, {firstName}.</h1>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Welcome to Nexus operations.</h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
               Monitor order flow, investigate exceptions, and let the agent handle the busywork—without giving up control of high-risk decisions.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
-              Open order queue <ArrowRight size={16} />
+              Investigate exceptions <ArrowRight size={16} />
             </Link>
-            <Link href="/approvals" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-              <ShieldCheck size={16} /> Review approvals
-            </Link>
+            {user?.role === 'admin' && (
+              <Link href="/approvals" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+                <ShieldCheck size={16} /> Review approvals
+              </Link>
+            )}
           </div>
         </div>
       </section>
