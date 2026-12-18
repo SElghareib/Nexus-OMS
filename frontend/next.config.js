@@ -25,6 +25,10 @@ const nextConfig = {
         destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/docs/oauth2-redirect`,
       },
       {
+        source: '/docs/:path*',
+        destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/docs/:path*`,
+      },
+      {
         source: '/health',
         destination: `${process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:8001'}/health`,
       },
