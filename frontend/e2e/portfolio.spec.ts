@@ -116,10 +116,64 @@ test('operator can sign in and inspect the command center', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Sign in to Nexus' })).toBeVisible();
   await page.screenshot({ path: 'screenshots/login.png', fullPage: true });
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Welcome to Nexus operations/ })).toBeVisible();
   await expect(page.getByText('Exception queue')).toBeVisible();
   await page.screenshot({ path: 'screenshots/dashboard.png', fullPage: true });
 });
+
+
+
+test('operator can create an order from the customer and product catalog', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/v1/customers', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([{ id: 7, name: 'Customer Seven', email: 'customer7@example.com', tier: 'standard', created_at: '2026-01-01T00:00:00Z' }]),
+  }));
+  await page.route('**/api/v1/products', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([{ id: 3, sku: 'SKU-003', name: 'Demo Keyboard', price: 25, stock_level: 12, description: 'Test product', created_at: '2026-01-01T00:00:00Z' }]),
+  }));
+  await page.route('**/api/v1/orders', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const request = route.request().postDataJSON();
+    expect(request.customer_id).toBe(7);
+    expect(request.items).toEqual([{ product_id: 3, quantity: 2 }]);
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 13,
+        customer_id: 7,
+        status: 'pending',
+        total_amount: 50,
+        discount_percent: 0,
+        refunded_amount: 0,
+        inventory_reserved: true,
+        idempotency_key: request.idempotency_key,
+        items: [{ id: 13, product_id: 3, product_name: 'Demo Keyboard', sku: 'SKU-003', quantity: 2, unit_price: 25, line_total: 50 }],
+        notes: request.notes ?? null,
+        is_stuck: false,
+        stuck_reason: null,
+        created_at: '2026-12-18T12:00:00Z',
+      }),
+    });
+  });
+
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'New order' }).click();
+  await expect(page.getByRole('heading', { name: 'Create a new order' })).toBeVisible();
+  await page.getByLabel('Customer').selectOption('7');
+  await page.getByLabel('Product 1').selectOption('3');
+  await page.getByLabel('Quantity').fill('2');
+  await page.getByRole('button', { name: 'Create order', exact: true }).click();
+
+  await expect(page.getByRole('status')).toContainText('Order #13 was created');
+  await expect(page.getByRole('row').filter({ hasText: '#13' })).toBeVisible();
+});
+
+
 
 test('Agent Flow navigation opens recent runs instead of an empty trace', async ({ page }) => {
   await mockApi(page);
@@ -168,9 +222,11 @@ test('viewer is read-only and cannot invoke agent actions', async ({ page }) => 
   await expect(page.getByRole('link', { name: 'Approvals' })).toHaveCount(0);
 });
 
-test('case study presents architecture and evidence', async ({ page }) => {
+test('case study presents architecture and returns signed-in users to the command center', async ({ page }) => {
+  await mockApi(page);
   await page.goto('/case-study');
   await expect(page.getByRole('heading', { name: /Nexus OMS: automation/i })).toBeVisible();
   await expect(page.getByRole('img', { name: /system architecture/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Return to command center' })).toHaveCount(2);
   await page.screenshot({ path: 'screenshots/case-study.png', fullPage: true });
 });
