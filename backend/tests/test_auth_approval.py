@@ -40,6 +40,12 @@ async def context():
             role=UserRole.ADMIN,
             hashed_password=hash_password("NexusAdmin123!"),
         )
+        operator = User(
+            email="operator@nexus.dev",
+            full_name="Operator",
+            role=UserRole.OPERATOR,
+            hashed_password=hash_password("NexusOperator123!"),
+        )
         viewer = User(
             email="viewer@nexus.dev",
             full_name="Viewer",
@@ -48,12 +54,12 @@ async def context():
         )
         customer = Customer(email="customer@example.com", name="Customer")
         product = Product(sku="API-001", name="API Product", price=25, stock_level=10)
-        session.add_all([admin, viewer, customer, product])
+        session.add_all([admin, operator, viewer, customer, product])
         await session.flush()
         order = Order(customer_id=customer.id, status=OrderStatus.PENDING, total_amount=100, items=[])
         session.add(order)
         await session.commit()
-        ids = {"order_id": order.id, "admin_id": admin.id, "customer_id": customer.id, "product_id": product.id}
+        ids = {"order_id": order.id, "admin_id": admin.id, "operator_id": operator.id, "customer_id": customer.id, "product_id": product.id}
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -289,3 +295,11 @@ async def test_catalog_lookups_are_authenticated_and_expose_order_form_fields(co
 
     viewer_headers = await login(client, "viewer@nexus.dev", "NexusViewer123!")
     assert (await client.get("/api/v1/products", headers=viewer_headers)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_operator_cannot_read_administrator_approval_inbox(context):
+    client, _, _ = context
+    operator_headers = await login(client, "operator@nexus.dev", "NexusOperator123!")
+    response = await client.get("/api/v1/approvals", headers=operator_headers)
+    assert response.status_code == 403
