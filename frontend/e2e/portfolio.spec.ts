@@ -69,7 +69,7 @@ async function mockApi(page: Page, authenticated = true, role = 'admin') {
       execution_trace: { nodes: [], edges: [] },
       message: 'Task requires approval',
       requires_approval: true,
-      pending_actions: [{ approval_id: 'approval-0001', step_id: 'step_1', approval_node_id: 'step_1_approval', tool_name: 'cancel_order', description: 'Cancel order', parameters: { order_id: 12 } }],
+      pending_actions: [{ approval_id: 'approval-0001', step_id: 'step_2', approval_node_id: 'step_2_approval', tool_name: 'cancel_order', description: 'Cancel order', parameters: { order_id: 12 } }],
     }),
   }));
   await page.route('**/api/v1/agent/flow/demo-task-0001', (route) => route.fulfill({
@@ -80,16 +80,20 @@ async function mockApi(page: Page, authenticated = true, role = 'admin') {
       status: 'waiting_approval',
       nodes: [
         { id: 'start', type: 'plan', label: 'Task Received', status: 'success', data: { request: 'Cancel order #12' }, position: { x: 0, y: 100 } },
-        { id: 'step_0', type: 'plan', label: 'Step 1: get_order', status: 'success', data: { description: 'Verify order state', parameters: { order_id: 12 } }, position: { x: 360, y: 100 } },
-        { id: 'step_0_result', type: 'result', label: 'Success', status: 'success', data: { result: { id: 12, status: 'stuck' } }, position: { x: 720, y: 100 } },
-        { id: 'step_1', type: 'plan', label: 'Step 2: cancel_order', status: 'running', data: { description: 'Cancel after approval', parameters: { order_id: 12 } }, position: { x: 360, y: 300 } },
-        { id: 'step_1_approval', type: 'result', label: 'Awaiting Approval', status: 'waiting_approval', data: { tool: 'cancel_order', parameters: { order_id: 12 } }, position: { x: 720, y: 300 } },
+        { id: 'step_0', type: 'plan', label: 'Step 1: get_order', status: 'success', data: { description: 'Verify order state', parameters: { order_id: 12 } }, position: { x: 250, y: 100 } },
+        { id: 'step_0_result', type: 'result', label: 'Success', status: 'success', data: { tool: 'get_order', result: { id: 12, status: 'stuck' } }, position: { x: 520, y: 100 } },
+        { id: 'step_1', type: 'plan', label: 'Step 2: search_operational_knowledge', status: 'success', data: { description: 'Find applicable cancellation guidance', parameters: { query: 'order cancellation policy' } }, position: { x: 250, y: 280 } },
+        { id: 'step_1_result', type: 'result', label: 'Evidence retrieved', status: 'success', data: { tool: 'search_operational_knowledge', result: { status: 'connected', insufficient_evidence: false, providers: [{ provider: 'aegis', status: 'connected' }, { provider: 'agentic-rag', status: 'connected' }], citations: [{ provider: 'aegis', document_name: 'Cancellation policy', excerpt: 'Orders may be cancelled before dispatch. Once shipped, the request must be handled as a return.', score: 0.86 }] } }, position: { x: 1000, y: 280 } },
+        { id: 'step_2', type: 'plan', label: 'Step 3: cancel_order', status: 'running', data: { description: 'Propose cancellation for administrator approval', parameters: { order_id: 12 } }, position: { x: 250, y: 460 } },
+        { id: 'step_2_approval', type: 'result', label: 'Awaiting Approval', status: 'waiting_approval', data: { tool: 'cancel_order', parameters: { order_id: 12 }, knowledge_evidence: { status: 'connected', insufficient_evidence: false, providers: [{ provider: 'aegis', status: 'connected' }, { provider: 'agentic-rag', status: 'connected' }], citations: [{ provider: 'aegis', document_name: 'Cancellation policy', excerpt: 'Orders may be cancelled before dispatch. Once shipped, the request must be handled as a return.', score: 0.86 }] } }, position: { x: 650, y: 460 } },
       ],
       edges: [
         { id: 'start_step_0', source: 'start', target: 'step_0' },
         { id: 'step_0_result', source: 'step_0', target: 'step_0_result' },
         { id: 'result_step_1', source: 'step_0_result', target: 'step_1' },
-        { id: 'step_1_approval', source: 'step_1', target: 'step_1_approval' },
+        { id: 'step_1_result', source: 'step_1', target: 'step_1_result' },
+        { id: 'result_step_2', source: 'step_1_result', target: 'step_2' },
+        { id: 'step_2_approval', source: 'step_2', target: 'step_2_approval' },
       ],
     }),
   }));
@@ -97,7 +101,7 @@ async function mockApi(page: Page, authenticated = true, role = 'admin') {
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify([{
-      id: 'approval-0001', task_id: 'demo-task-0001', step_id: 'step_1', tool_name: 'cancel_order', description: 'Cancel order after human approval', parameters: { order_id: 12 }, status: approvalStatus, requested_by: 2, decided_by: approvalStatus === 'approved' ? 1 : undefined, decision_reason: approvalStatus === 'approved' ? 'Verified with customer' : undefined, created_at: '2026-12-01T10:05:00Z', decided_at: approvalStatus === 'approved' ? '2026-12-01T10:06:00Z' : undefined,
+      id: 'approval-0001', task_id: 'demo-task-0001', step_id: 'step_2', tool_name: 'cancel_order', description: 'Cancel order after human approval', parameters: { order_id: 12 }, status: approvalStatus, requested_by: 2, decided_by: approvalStatus === 'approved' ? 1 : undefined, decision_reason: approvalStatus === 'approved' ? 'Verified with customer' : undefined, created_at: '2026-12-01T10:05:00Z', decided_at: approvalStatus === 'approved' ? '2026-12-01T10:06:00Z' : undefined,
     }]),
   }));
   await page.route('**/api/v1/approvals/approval-0001/approve', (route) => {
@@ -193,6 +197,8 @@ test('agent approval workflow is visible end to end', async ({ page }) => {
   await page.getByRole('button', { name: 'Run agent task' }).click();
   await expect(page).toHaveURL(/agent-flow\?task=demo-task-0001/);
   await expect(page.getByRole('heading', { name: 'Agent execution trace' })).toBeVisible();
+  await expect(page.getByText('Policy evidence for this approval')).toBeVisible();
+  await expect(page.getByText('Cancellation policy')).toBeVisible();
   await page.screenshot({ path: 'screenshots/agent-flow.png', fullPage: true });
   await page.getByRole('link', { name: /Review pending approval/ }).click();
   await expect(page.getByRole('heading', { name: 'Approval inbox' })).toBeVisible();
