@@ -18,7 +18,7 @@ function approvalPathFor(order: Order): string {
   if (['pending', 'processing', 'stuck'].includes(order.status)) {
     return 'Cancellation may require administrator approval';
   }
-  if (['delivered', 'cancelled'].includes(order.status)) {
+  if (['delivered', 'cancelled', 'refunded'].includes(order.status)) {
     return order.refunded_amount < order.total_amount
       ? 'Refund may require administrator approval'
       : 'No refundable balance remains';
