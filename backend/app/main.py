@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import func, select, text
 
-from app.api.routes import agent, approvals, auth, catalog, flow, orders
+from app.api.routes import agent, approvals, auth, catalog, flow, integrations, orders
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.metrics import APPROVALS_PENDING
@@ -72,6 +72,7 @@ app.include_router(orders.router)
 app.include_router(agent.router)
 app.include_router(flow.router)
 app.include_router(approvals.router)
+app.include_router(integrations.router)
 
 
 @app.get("/")
