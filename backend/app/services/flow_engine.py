@@ -180,6 +180,7 @@ class FlowEngine:
                         "tool": step.tool_name,
                         "action": step.description,
                         "parameters": step.parameters,
+                        "knowledge_evidence": self.knowledge_evidence,
                     },
                     position={"x": 650, "y": index * 140},
                 )
