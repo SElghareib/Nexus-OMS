@@ -220,6 +220,7 @@ test('viewer is read-only and cannot invoke agent actions', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Run agent task' })).toBeDisabled();
   await expect(page.getByText('Viewer role is read-only.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Approvals' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New order' })).toHaveCount(0);
 });
 
 test('case study presents architecture and returns signed-in users to the command center', async ({ page }) => {
