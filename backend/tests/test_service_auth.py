@@ -82,3 +82,57 @@ def test_service_client_cannot_escalate_scopes(monkeypatch):
             scope="orders:read approvals:decide",
         )
     assert error.value.status_code == 400
+
+
+
+def test_service_tokens_use_a_fixed_algorithm_separate_from_human_jwt_settings(monkeypatch):
+    signing_key, client_secret = configure_test_client(monkeypatch)
+    monkeypatch.setattr(settings, "ALGORITHM", "HS512")
+
+    issued = service_auth.issue_service_token(
+        credentials=HTTPBasicCredentials(username="aegis-auditor", password=client_secret),
+        grant_type="client_credentials",
+        scope="orders:read",
+    )
+
+    assert jwt.get_unverified_header(issued["access_token"])["alg"] == "HS256"
+    jwt.decode(
+        issued["access_token"],
+        signing_key,
+        algorithms=["HS256"],
+        audience=service_auth.SERVICE_AUDIENCE,
+        issuer=service_auth.SERVICE_ISSUER,
+    )
+
+
+def test_string_value_cannot_enable_all_order_access(monkeypatch):
+    _, client_secret = configure_test_client(monkeypatch)
+    clients = json.loads(settings.SERVICE_CLIENTS_JSON)
+    clients["aegis-auditor"]["allow_all_orders"] = "false"
+    clients["aegis-auditor"]["order_ids"] = []
+    monkeypatch.setattr(settings, "SERVICE_CLIENTS_JSON", json.dumps(clients))
+
+    with pytest.raises(HTTPException) as error:
+        service_auth.issue_service_token(
+            credentials=HTTPBasicCredentials(username="aegis-auditor", password=client_secret),
+            grant_type="client_credentials",
+            scope="orders:read",
+        )
+
+    assert error.value.status_code == 503
+
+
+def test_order_read_scope_requires_an_explicit_resource_grant(monkeypatch):
+    _, client_secret = configure_test_client(monkeypatch)
+    clients = json.loads(settings.SERVICE_CLIENTS_JSON)
+    clients["aegis-auditor"]["order_ids"] = []
+    monkeypatch.setattr(settings, "SERVICE_CLIENTS_JSON", json.dumps(clients))
+
+    with pytest.raises(HTTPException) as error:
+        service_auth.issue_service_token(
+            credentials=HTTPBasicCredentials(username="aegis-auditor", password=client_secret),
+            grant_type="client_credentials",
+            scope="orders:read",
+        )
+
+    assert error.value.status_code == 503
