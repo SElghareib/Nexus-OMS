@@ -5,6 +5,9 @@ import type {
   Customer,
   FlowData,
   LoginRequest,
+  IntegrationProvider,
+  IntegrationProviderTest,
+  KnowledgeSearchResult,
   Order,
   OrderCreate,
   OrderUpdate,
@@ -156,5 +159,23 @@ export const approvalsApi = {
 export const healthApi = {
   check() {
     return request<{ status: string; service: string; version: string }>('/health');
+  },
+};
+
+
+export const integrationsApi = {
+  providers() {
+    return request<{ providers: IntegrationProvider[]; api_docs_path: string }>('/api/v1/integrations/providers');
+  },
+  testProvider(providerId: string) {
+    return request<IntegrationProviderTest>(`/api/v1/integrations/providers/${encodeURIComponent(providerId)}/test`, {
+      method: 'POST',
+    });
+  },
+  searchKnowledge(query: string, topK = 5) {
+    return request<KnowledgeSearchResult>('/api/v1/integrations/knowledge/search', {
+      method: 'POST',
+      body: JSON.stringify({ query, top_k: topK }),
+    });
   },
 };

@@ -25,6 +25,7 @@ class FlowEngine:
         self.nodes: List[FlowNode] = []
         self.edges: List[FlowEdge] = []
         self.pending_approvals: list[dict[str, Any]] = []
+        self.knowledge_evidence: dict[str, Any] | None = None
 
     async def execute_plan(
         self,
@@ -67,6 +68,18 @@ class FlowEngine:
         plan = [AgentPlanStep.model_validate(step) for step in trace.agent_plan]
         self.nodes = [FlowNode.model_validate(node) for node in (trace.nodes or [])]
         self.edges = [FlowEdge.model_validate(edge) for edge in (trace.edges or [])]
+        # A resumed execution uses a fresh engine. Recover the earlier retrieval
+        # result from the durable trace so later approval checkpoints keep context.
+        evidence_node = next(
+            (
+                node
+                for node in reversed(self.nodes)
+                if node.data.get("tool") == "search_operational_knowledge"
+                and isinstance(node.data.get("result"), dict)
+            ),
+            None,
+        )
+        self.knowledge_evidence = evidence_node.data["result"] if evidence_node else None
         start_index = int(approval.step_id.removeprefix("step_"))
         trace.status = ExecutionStatus.RUNNING
         trace.completed_at = None
@@ -167,6 +180,7 @@ class FlowEngine:
                         "tool": step.tool_name,
                         "action": step.description,
                         "parameters": step.parameters,
+                        "knowledge_evidence": self.knowledge_evidence,
                     },
                     position={"x": 650, "y": index * 140},
                 )
@@ -221,12 +235,33 @@ class FlowEngine:
                 )
                 return final_result, False
 
+            is_knowledge_lookup = step.tool_name == "search_operational_knowledge"
+            if is_knowledge_lookup:
+                self.knowledge_evidence = result
+
+            # A retrieval call can succeed technically while returning no usable
+            # evidence. Keep that distinction visible on the graph for reviewers.
+            evidence_is_usable = (
+                bool(result.get("citations"))
+                and not bool(result.get("insufficient_evidence", True))
+            ) if is_knowledge_lookup and isinstance(result, dict) else False
+            result_status = (
+                ("success" if evidence_is_usable else "degraded")
+                if is_knowledge_lookup
+                else "success"
+            )
+            result_label = (
+                ("Evidence retrieved" if evidence_is_usable else "Evidence unavailable or limited")
+                if is_knowledge_lookup
+                else "✅ Success"
+            )
+
             result_node_id = f"{step_id}_result"
             self._add_node(
                 node_id=result_node_id,
                 node_type="result",
-                label="✅ Success",
-                status="success",
+                label=result_label,
+                status=result_status,
                 data={"tool": step.tool_name, "result": result},
                 position={"x": 1000, "y": index * 140},
             )

@@ -162,6 +162,7 @@ See `docs/OBSERVABILITY.md`, `docs/RUNBOOK.md`, and `docs/TESTING.md` for metric
 
 - Interactive product case study: `/case-study`
 - Written engineering narrative: [`docs/CASE_STUDY.md`](docs/CASE_STUDY.md)
+- Platform service integrations: [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md)
 - Repeatable demo: [`docs/DEMO.md`](docs/DEMO.md)
 - HTTPS, secrets, backups, and go-live checklist: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 

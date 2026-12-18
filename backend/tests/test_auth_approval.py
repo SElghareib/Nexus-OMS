@@ -1,9 +1,14 @@
+import json
+
 import httpx
 import pytest
 import pytest_asyncio
+from fastapi.security import HTTPBasicCredentials
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app.core import service_auth
+from app.core.config import settings
 from app.core.security import ACCESS_TOKEN_COOKIE, hash_password
 from app.db.session import Base, get_db
 from app.main import app
@@ -303,3 +308,46 @@ async def test_operator_cannot_read_administrator_approval_inbox(context):
     operator_headers = await login(client, "operator@nexus.dev", "NexusOperator123!")
     response = await client.get("/api/v1/approvals", headers=operator_headers)
     assert response.status_code == 403
+
+
+
+@pytest.mark.asyncio
+async def test_machine_client_can_read_only_allowlisted_orders(context, monkeypatch):
+    client, _, ids = context
+    signing_key = "nexus-test-service-signing-key-with-more-than-32-characters"
+    client_secret = "nexus-service-client-secret-with-more-than-32-chars"
+    monkeypatch.setattr(settings, "SERVICE_TOKEN_SIGNING_KEY", signing_key)
+    monkeypatch.setattr(
+        settings,
+        "SERVICE_CLIENTS_JSON",
+        json.dumps(
+            {
+                "aegis-auditor": {
+                    "secret": client_secret,
+                    "scopes": ["orders:read"],
+                    "order_ids": [ids["order_id"]],
+                }
+            }
+        ),
+    )
+
+    issued = service_auth.issue_service_token(
+        credentials=HTTPBasicCredentials(username="aegis-auditor", password=client_secret),
+        grant_type="client_credentials",
+        scope="orders:read",
+    )
+    machine_headers = {"Authorization": f"Bearer {issued['access_token']}"}
+
+    permitted = await client.get(
+        f"/api/v1/integrations/orders/{ids['order_id']}",
+        headers=machine_headers,
+    )
+    assert permitted.status_code == 200
+    assert permitted.json()["id"] == ids["order_id"]
+
+    denied = await client.get("/api/v1/integrations/orders/999999", headers=machine_headers)
+    assert denied.status_code == 403
+
+    # Service credentials cannot be reused on endpoints intended for human users.
+    human_endpoint = await client.get("/api/v1/orders", headers=machine_headers)
+    assert human_endpoint.status_code == 401

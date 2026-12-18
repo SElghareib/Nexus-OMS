@@ -38,6 +38,17 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nexus_user}:${POSTGRES_PASSWORD:-change-me-locally}@nexus-db:5432/${POSTGRES_DB:-nexus_oms}
       AGENT_CORE_URL: ${AGENT_CORE_URL:-http://nexus-agent:8000}
       SECRET_KEY: ${SECRET_KEY:-dev-only-secret-change-before-deployment}
+      SERVICE_TOKEN_SIGNING_KEY: ${SERVICE_TOKEN_SIGNING_KEY:-}
+      SERVICE_CLIENTS_JSON: ${SERVICE_CLIENTS_JSON:-}
+      SERVICE_TOKEN_TTL_SECONDS: ${SERVICE_TOKEN_TTL_SECONDS:-900}
+      AEGIS_BASE_URL: ${AEGIS_BASE_URL:-http://host.docker.internal:8002}
+      AEGIS_CLIENT_ID: ${AEGIS_CLIENT_ID:-nexus-oms}
+      AEGIS_CLIENT_SECRET: ${AEGIS_CLIENT_SECRET:-}
+      AEGIS_WORKSPACE_ID: ${AEGIS_WORKSPACE_ID:-0}
+      AGENTIC_RAG_BASE_URL: ${AGENTIC_RAG_BASE_URL:-http://host.docker.internal:8003}
+      AGENTIC_RAG_CLIENT_ID: ${AGENTIC_RAG_CLIENT_ID:-nexus-oms}
+      AGENTIC_RAG_CLIENT_SECRET: ${AGENTIC_RAG_CLIENT_SECRET:-}
+      AGENTIC_RAG_ORGANIZATION_ID: ${AGENTIC_RAG_ORGANIZATION_ID:-}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-NexusAdmin123!}
@@ -45,6 +56,8 @@ services:
       DEMO_VIEWER_PASSWORD: ${DEMO_VIEWER_PASSWORD:-NexusViewer123!}
       DEBUG: ${DEBUG:-false}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-8001}:8001"
     depends_on:

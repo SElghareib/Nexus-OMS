@@ -42,14 +42,58 @@ def create_plan(task: str, context: dict[str, Any]) -> list[dict[str, Any]]:
 
     if "refund" in normalized and order_id is not None:
         return [
-            step(1, "get_order", "Verify the order before proposing a refund", {"order_id": order_id}, "read"),
-            step(2, "issue_refund", "Refund the order after human approval", {"order_id": order_id}, "high_risk_write"),
+            step(
+                1,
+                "get_order",
+                "Verify the order before proposing a refund",
+                {"order_id": order_id},
+                "read",
+            ),
+            step(
+                2,
+                "search_operational_knowledge",
+                "Find the applicable refund policy and required evidence",
+                {
+                    "query": "refund eligibility, refund calculation, and approval policy",
+                    "top_k": 3,
+                },
+                "read",
+            ),
+            step(
+                3,
+                "issue_refund",
+                "Propose the refund for administrator approval",
+                {"order_id": order_id},
+                "high_risk_write",
+            ),
         ]
 
     if "cancel" in normalized and order_id is not None:
         return [
-            step(1, "get_order", "Verify the order can be cancelled", {"order_id": order_id}, "read"),
-            step(2, "cancel_order", "Cancel the order after human approval", {"order_id": order_id}, "high_risk_write"),
+            step(
+                1,
+                "get_order",
+                "Verify the order can be cancelled",
+                {"order_id": order_id},
+                "read",
+            ),
+            step(
+                2,
+                "search_operational_knowledge",
+                "Find the applicable cancellation policy and timing restrictions",
+                {
+                    "query": "order cancellation eligibility, delivery status, and cancellation policy",
+                    "top_k": 3,
+                },
+                "read",
+            ),
+            step(
+                3,
+                "cancel_order",
+                "Propose cancellation for administrator approval",
+                {"order_id": order_id},
+                "high_risk_write",
+            ),
         ]
 
     if "discount" in normalized and order_id is not None:

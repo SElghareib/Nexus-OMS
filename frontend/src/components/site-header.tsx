@@ -10,6 +10,7 @@ const links = [
   { href: '/dashboard', label: 'Orders' },
   { href: '/agent-flow', label: 'Agent Flow' },
   { href: '/approvals', label: 'Approvals', roles: ['admin'] },
+  { href: '/integrations', label: 'Integrations', roles: ['admin'] },
   { href: '/case-study', label: 'Case Study' },
 ];
 
