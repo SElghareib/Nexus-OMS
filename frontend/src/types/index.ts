@@ -181,3 +181,44 @@ export interface ParameterInfo {
   type: string;
   description: string;
 }
+
+
+export interface IntegrationProvider {
+  id: 'aegis' | 'agentic-rag';
+  name: string;
+  status: 'configured' | 'needs_configuration';
+  base_url: string | null;
+  resource_label: 'workspace' | 'organization';
+  api_docs_path: string;
+  scope: string;
+}
+
+export interface IntegrationProviderTest {
+  provider: string;
+  status: 'connected' | 'not_configured' | 'unreachable' | 'error';
+  message: string;
+  citation_count: number;
+}
+
+export interface KnowledgeCitation {
+  provider: 'aegis' | 'agentic-rag';
+  document_id: string;
+  document_name: string;
+  chunk_index: number | null;
+  excerpt: string;
+  score: number;
+}
+
+export interface KnowledgeSearchResult {
+  query: string;
+  status: 'connected' | 'degraded';
+  insufficient_evidence: boolean;
+  providers: Array<{
+    provider: string;
+    status: 'connected' | 'not_configured' | 'unreachable' | 'error';
+    error?: string;
+    insufficient_evidence?: boolean;
+    citations: KnowledgeCitation[];
+  }>;
+  citations: KnowledgeCitation[];
+}
