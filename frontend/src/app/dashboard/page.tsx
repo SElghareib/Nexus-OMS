@@ -122,7 +122,7 @@ function DashboardContent() {
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">Items</dt><dd className="font-medium text-slate-800">{selectedOrder.items.length}</dd></div>
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">Inventory</dt><dd className="font-medium text-slate-800">{selectedOrder.inventory_reserved ? 'Reserved' : 'Released / consumed'}</dd></div>
               </dl>
-              <div className="mt-5 flex items-start gap-2 rounded-lg bg-white p-3 text-xs leading-relaxed text-slate-500"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-600" />High-risk actions will pause for administrator approval.</div>
+              <div className="mt-5 flex items-start gap-2 rounded-lg bg-white p-3 text-xs leading-relaxed text-slate-600"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-600" /><span><strong className="text-slate-800">Approval policy:</strong> Investigation and read-only steps can run directly. If the agent proposes an eligible refund or cancellation, execution pauses for an administrator. The order's current state and business rules determine which actions are allowed.</span></div>
             </div>
           </div>
         </section>
@@ -147,7 +147,7 @@ function DashboardContent() {
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                <tr><th className="px-6 py-3 font-medium">Order</th><th className="px-6 py-3 font-medium">Customer</th><th className="px-6 py-3 font-medium">Status</th><th className="px-6 py-3 font-medium">Total</th><th className="px-6 py-3 font-medium">Exception</th><th className="px-6 py-3 text-right font-medium">Action</th></tr>
+                <tr><th className="px-6 py-3 font-medium">Order</th><th className="px-6 py-3 font-medium">Customer</th><th className="px-6 py-3 font-medium">Status</th><th className="px-6 py-3 font-medium">Total</th><th className="px-6 py-3 font-medium">Exception</th><th className="px-6 py-3 font-medium">Approval path</th><th className="px-6 py-3 text-right font-medium">Action</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredOrders.map((order) => (
@@ -157,6 +157,7 @@ function DashboardContent() {
                     <td className="px-6 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusColor(order.status)}`}>{titleCase(order.status)}</span></td>
                     <td className="px-6 py-4 text-slate-700">{formatCurrency(order.total_amount)}</td>
                     <td className="max-w-xs px-6 py-4 text-slate-500">{order.is_stuck ? <span className="inline-flex items-center gap-1.5 text-orange-700"><AlertTriangle size={14} /> {order.stuck_reason}</span> : <span className="text-slate-300">—</span>}</td>
+                    <td className="px-6 py-4"><span className="inline-flex max-w-[190px] rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs leading-5 text-amber-800">{['cancelled', 'refunded'].includes(order.status) ? 'Check available actions for this state' : 'Refund / cancellation may require admin approval'}</span></td>
                     <td className="px-6 py-4 text-right">
                       {order.is_stuck && user?.role !== 'viewer' ? (
                         <Link href={`/dashboard?order=${order.id}`} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-cyan-700 hover:text-cyan-900">Investigate <ArrowRight size={14} /></Link>
