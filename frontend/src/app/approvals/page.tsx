@@ -49,7 +49,7 @@ function ApprovalsContent() {
   const history = approvals.filter((item) => item.status !== 'pending');
 
   return (
-    <div className="space-y-8">
+    <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700">Human in the loop</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Approval inbox</h1>
@@ -68,9 +68,9 @@ function ApprovalsContent() {
           <p className="mt-1 text-sm text-slate-500">Run a refund or cancellation task to see the approval workflow.</p>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid max-w-5xl gap-5">
           {pending.map((approval) => (
-            <article key={approval.id} className="rounded-2xl border border-orange-200 bg-white p-6 shadow-sm">
+            <article key={approval.id} className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md sm:p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">Pending approval</span>
@@ -112,7 +112,7 @@ function ApprovalsContent() {
                   </button>
                 </div>
               ) : (
-                <p className="mt-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">Only an administrator can decide this action.</p>
+                <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-100 font-bold" aria-hidden="true">!</span><div><p className="font-semibold">Administrator decision required</p><p className="mt-1 text-amber-800">You are signed in as an operator. This request is visible to you, but only an administrator can approve or reject it.</p></div></div>
               )}
             </article>
           ))}
@@ -142,7 +142,7 @@ function ApprovalsContent() {
           </div>
         </section>
       )}
-    </div>
+    </main>
   );
 }
 
