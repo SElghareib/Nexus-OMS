@@ -122,7 +122,7 @@ function DashboardContent() {
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">Items</dt><dd className="font-medium text-slate-800">{selectedOrder.items.length}</dd></div>
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">Inventory</dt><dd className="font-medium text-slate-800">{selectedOrder.inventory_reserved ? 'Reserved' : 'Released / consumed'}</dd></div>
               </dl>
-              <div className="mt-5 flex items-start gap-2 rounded-lg bg-white p-3 text-xs leading-relaxed text-slate-600"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-600" /><span><strong className="text-slate-800">Approval policy:</strong> Investigation and read-only steps can run directly. If the agent proposes an eligible refund or cancellation, execution pauses for an administrator. The order's current state and business rules determine which actions are allowed.</span></div>
+              <div className="mt-5 flex items-start gap-2 rounded-lg bg-white p-3 text-xs leading-relaxed text-slate-600"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-600" /><span><strong className="text-slate-800">Approval policy:</strong> Investigation and read-only steps can run directly. If the agent proposes an eligible refund or cancellation, execution pauses for an administrator. The order&apos;s current state and business rules determine which actions are allowed.</span></div>
             </div>
           </div>
         </section>
