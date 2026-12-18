@@ -103,7 +103,7 @@ function IntegrationsContent() {
             Connect Nexus to governed knowledge services. Provider credentials stay on the backend; every call uses a short-lived, scoped service token.
           </p>
         </div>
-        <Link href="/api-docs" className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 md:self-auto">
+        <Link href="/api-reference" className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 md:self-auto">
           <BookOpen size={16} /> API reference <ExternalLink size={14} />
         </Link>
       </header>
