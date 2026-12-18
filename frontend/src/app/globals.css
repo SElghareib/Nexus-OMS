@@ -43,16 +43,32 @@ body {
   font-size: 10px;
 }
 
+.react-flow__controls {
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  border-radius: 10px;
+  background: #0f172a !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
 .react-flow__controls-button {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  width: 34px;
+  height: 34px;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  fill: currentColor !important;
+  cursor: pointer;
 }
 
 .react-flow__controls-button:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: #1e293b !important;
 }
 
 .react-flow__controls-button svg {
-  fill: currentColor;
+  fill: currentColor !important;
+  stroke: currentColor;
 }
 
 @media (prefers-reduced-motion: reduce) {
