@@ -38,7 +38,8 @@ export function CreateOrderForm({ onCancel, onCreated }: CreateOrderFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
-  // Reuse this key if a request is retried after a network failure; the API makes creation idempotent.\n  const [idempotencyKey] = useState(newIdempotencyKey);
+  // Reuse this key if a request is retried after a network failure; the API makes creation idempotent.
+  const [idempotencyKey] = useState(newIdempotencyKey);
 
   useEffect(() => {
     let active = true;
