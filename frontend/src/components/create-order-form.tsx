@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 
 import { customersApi, ordersApi, productsApi } from '@/lib/api';
@@ -37,7 +38,7 @@ export function CreateOrderForm({ onCancel, onCreated }: CreateOrderFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [idempotencyKey] = useState(newIdempotencyKey);
+  // Reuse this key if a request is retried after a network failure; the API makes creation idempotent.\n  const [idempotencyKey] = useState(newIdempotencyKey);
 
   useEffect(() => {
     let active = true;
@@ -86,7 +87,7 @@ export function CreateOrderForm({ onCancel, onCreated }: CreateOrderFormProps) {
     });
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
 
