@@ -207,7 +207,7 @@ test('mobile dashboard remains usable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockApi(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Welcome to Nexus operations/ })).toBeVisible();
   await expect(page.getByText('Exception queue')).toBeVisible();
   await page.screenshot({ path: 'screenshots/mobile-dashboard.png', fullPage: true });
 });
