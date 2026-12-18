@@ -207,6 +207,7 @@ export interface KnowledgeCitation {
   chunk_index: number | null;
   excerpt: string;
   score: number;
+  score_type: 'tfidf_cosine' | 'weighted_rrf';
 }
 
 export interface KnowledgeSearchResult {
