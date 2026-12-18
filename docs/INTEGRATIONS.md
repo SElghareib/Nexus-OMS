@@ -72,7 +72,7 @@ The page supports:
 - a unified knowledge search across both providers;
 - normalized citations showing provider, document, chunk, excerpt, and score.
 
-The API reference is proxied through the frontend at /api-docs; the raw OpenAPI schema is available at /api-openapi.json.
+The frontend includes a stable, authenticated API reference at /api-reference. FastAPI's interactive Swagger UI is available at /api-docs in development, and the raw OpenAPI schema is available at /api-openapi.json when the backend exposes OpenAPI. Production can keep interactive schema routes disabled without removing the published integration guide.
 
 ## API contract
 
