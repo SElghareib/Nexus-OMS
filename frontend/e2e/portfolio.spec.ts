@@ -128,7 +128,7 @@ test('Agent Flow navigation opens recent runs instead of an empty trace', async 
   await expect(page.getByText('Cancel order #12')).toBeVisible();
   await page.screenshot({ path: 'screenshots/agent-runs.png', fullPage: true });
   await page.getByRole('link', { name: 'View trace' }).click();
-  await expect(page).toHaveURL(/agent-flow\\?task=demo-task-0001/);
+  await expect(page).toHaveURL(/agent-flow\?task=demo-task-0001/);
   await expect(page.getByRole('heading', { name: 'Agent execution trace' })).toBeVisible();
 });
 
