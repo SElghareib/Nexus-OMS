@@ -222,6 +222,7 @@ export function CreateOrderForm({ onCancel, onCreated }: CreateOrderFormProps) {
                     <label className="block min-w-0 text-sm font-medium text-slate-700">
                       Product {index + 1}
                       <select
+                        aria-label={`Product ${index + 1}`}
                         value={line.productId}
                         onChange={(event) => updateLine(line.rowId, { productId: event.target.value })}
                         required
@@ -249,7 +250,7 @@ export function CreateOrderForm({ onCancel, onCreated }: CreateOrderFormProps) {
                     </label>
                     <button
                       type="button"
-                      aria-label={`Remove product ${index + 1}`}
+                      aria-label={`Remove item ${index + 1}`}
                       disabled={lines.length === 1}
                       onClick={() => setLines((current) => current.filter((item) => item.rowId !== line.rowId))}
                       className="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-red-200 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
