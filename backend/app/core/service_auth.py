@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Form, HTTPException, status
 from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBasic,
@@ -50,8 +50,8 @@ def _load_service_clients() -> dict[str, dict[str, Any]]:
 
 def issue_service_token(
     credentials: HTTPBasicCredentials | None = Depends(basic_auth),
-    grant_type: str = __import__("fastapi").Form(...),
-    scope: str = __import__("fastapi").Form(default=""),
+    grant_type: str = Form(...),
+    scope: str = Form(default=""),
 ):
     if grant_type != "client_credentials":
         raise HTTPException(status_code=400, detail="grant_type must be client_credentials")
