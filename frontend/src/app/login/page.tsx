@@ -129,7 +129,7 @@ export default function LoginPage() {
                 disabled={submitting}
                 className="w-full rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? 'Signing in...' : 'Sign in to demo'}
+                {submitting ? 'Signing in...' : 'Sign in'}
               </button>
             </form>
           </div>
