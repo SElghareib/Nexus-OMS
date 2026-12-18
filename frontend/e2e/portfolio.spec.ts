@@ -198,6 +198,7 @@ test('agent approval workflow is visible end to end', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Approval inbox' })).toBeVisible();
   await expect(page.getByText('cancel_order')).toBeVisible();
   await page.screenshot({ path: 'screenshots/approvals.png', fullPage: true });
+  await page.getByLabel(/Decision reason/).fill('Verified with customer');
   await page.getByRole('button', { name: 'Approve and resume' }).click();
   await expect(page.getByText('Decision history')).toBeVisible();
   await expect(page.getByText('Verified with customer')).toBeVisible();
