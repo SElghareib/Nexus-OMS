@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowUpRight, CheckCircle2, Copy, GitBranch, ShieldAlert } f
 
 import { flowNodeTypes } from '@/components/flow-node';
 import { RequireAuth } from '@/components/require-auth';
+import { useAuth } from '@/components/providers';
 import { agentApi } from '@/lib/api';
 import { titleCase } from '@/lib/utils';
 import type { FlowData } from '@/types';
@@ -21,6 +22,7 @@ function statusTone(status: string): string {
 }
 
 function AgentFlowContent() {
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const taskId = searchParams.get('task');
   const [flowData, setFlowData] = useState<FlowData | null>(null);
@@ -160,7 +162,7 @@ function AgentFlowContent() {
             {taskId} {copied ? <CheckCircle2 size={13} className="text-emerald-500" /> : <Copy size={13} />}
           </button>
         </div>
-        {flowData.status === 'waiting_approval' && (
+        {flowData.status === 'waiting_approval' && user?.role === 'admin' && (
           <Link href="/approvals" className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600">
             <ShieldAlert size={16} /> Review pending approval
           </Link>
