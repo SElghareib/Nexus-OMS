@@ -238,3 +238,61 @@ test('case study presents architecture and returns signed-in users to the comman
   await expect(page.getByRole('link', { name: 'Return to command center' })).toHaveCount(2);
   await page.screenshot({ path: 'screenshots/case-study.png', fullPage: true });
 });
+
+
+test('administrator can inspect and test knowledge integrations', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/v1/integrations/providers', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      api_docs_path: '/docs',
+      providers: [
+        { id: 'aegis', name: 'Aegis', status: 'configured', base_url: 'http://aegis-backend:8000', resource_label: 'workspace', api_docs_path: '/docs', scope: 'knowledge:search' },
+        { id: 'agentic-rag', name: 'Agentic-RAG', status: 'needs_configuration', base_url: 'http://rag-backend:8000', resource_label: 'organization', api_docs_path: '/docs', scope: 'knowledge:search' },
+      ],
+    }),
+  }));
+  await page.route('**/api/v1/integrations/providers/aegis/test', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ provider: 'aegis', status: 'connected', message: 'Service credentials and knowledge endpoint are reachable.', citation_count: 1 }),
+  }));
+  await page.route('**/api/v1/integrations/knowledge/search', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      query: 'What is the cancellation and refund procedure?',
+      status: 'connected',
+      insufficient_evidence: false,
+      providers: [
+        { provider: 'aegis', status: 'connected', citations: [] },
+        { provider: 'agentic-rag', status: 'not_configured', citations: [], error: 'Configure Agentic-RAG' },
+      ],
+      citations: [{
+        provider: 'aegis',
+        document_id: 'doc-1',
+        document_name: 'cancellation-policy.txt',
+        chunk_index: 2,
+        excerpt: 'Refunds are allowed after delivery confirmation.',
+        score: 0.83,
+        score_type: 'tfidf_cosine',
+      }],
+    }),
+  }));
+
+  await page.goto('/integrations');
+  await expect(page.getByRole('heading', { name: 'Integrations' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Aegis' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Agentic-RAG' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Test connection' }).first().click();
+  await expect(page.getByText(/Retrieved 1 citation/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Search providers' }).click();
+  await expect(page.getByRole('heading', { name: 'Retrieved evidence' })).toBeVisible();
+  await expect(page.getByText('cancellation-policy.txt')).toBeVisible();
+  await expect(page.getByText('Refunds are allowed after delivery confirmation.')).toBeVisible();
+  await expect(page.getByText(/TF-IDF cosine/)).toBeVisible();
+  await page.screenshot({ path: 'screenshots/integrations.png', fullPage: true });
+});
