@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Code2, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowLeft, BookOpen, Check, Code2, Copy, ExternalLink, LockKeyhole, Search, ShieldCheck } from 'lucide-react';
 
 import { RequireAuth } from '@/components/require-auth';
 
@@ -50,6 +51,42 @@ const endpoints = [
   },
 ];
 
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setFailed(false);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+      setFailed(true);
+    }
+  }
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button type="button" onClick={() => void copy()} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-800">
+        {copied ? <Check size={13} /> : <Copy size={13} />}
+        {copied ? 'Copied' : label}
+      </button>
+      {failed && <span className="text-xs text-rose-600" role="status">Clipboard unavailable</span>}
+    </span>
+  );
+}
+
+const tokenExample = String.raw`curl -X POST "$NEXUS_API/api/v1/integrations/token" \
+  -u "$CLIENT_ID:$CLIENT_SECRET" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "grant_type=client_credentials" \
+  --data-urlencode "scope=orders:read"`;
+
+const orderExample = String.raw`curl "$NEXUS_API/api/v1/integrations/orders/123" \
+  -H "Authorization: Bearer $SERVICE_ACCESS_TOKEN"`;
+
 function EndpointCard({ endpoint }: { endpoint: (typeof endpoints)[number] }) {
   const methodTone =
     endpoint.method === 'GET'
@@ -59,10 +96,11 @@ function EndpointCard({ endpoint }: { endpoint: (typeof endpoints)[number] }) {
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <span className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-bold ${methodTone}`}>
+        <span className={\`rounded-md px-2.5 py-1 font-mono text-[11px] font-bold \${methodTone}\`}>
           {endpoint.method}
         </span>
         <code className="break-all text-sm font-semibold text-slate-900">{endpoint.path}</code>
+        <CopyButton value={endpoint.path} label="Copy path" />
       </div>
       <h3 className="mt-3 font-semibold text-slate-900">{endpoint.summary}</h3>
       <p className="mt-2 text-sm leading-6 text-slate-600">{endpoint.detail}</p>
@@ -74,6 +112,16 @@ function EndpointCard({ endpoint }: { endpoint: (typeof endpoints)[number] }) {
 }
 
 function ApiReferenceContent() {
+  const [query, setQuery] = useState('');
+  const visibleEndpoints = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return endpoints;
+    return endpoints.filter(endpoint =>
+      [endpoint.method, endpoint.path, endpoint.summary, endpoint.detail, endpoint.access]
+        .some(value => value.toLowerCase().includes(normalized))
+    );
+  }, [query]);
+
   return (
     <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <header className="space-y-4 border-b border-slate-200 pb-6">
@@ -131,17 +179,23 @@ function ApiReferenceContent() {
       </section>
 
       <section className="space-y-4">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-950">Available endpoints</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Each route declares its own principal and required permission.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-slate-950">Available endpoints</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Each route declares its own principal and required permission.
+            </p>
+          </div>
+          <span className="text-xs font-medium text-slate-500">{visibleEndpoints.length} of {endpoints.length} routes</span>
         </div>
+        <label className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-slate-400 shadow-sm">
+          <Search size={16} />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by path, permission, or purpose…" aria-label="Search API endpoints" className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
+        </label>
         <div className="grid gap-3 md:grid-cols-2">
-          {endpoints.map((endpoint) => (
-            <EndpointCard key={endpoint.path} endpoint={endpoint} />
-          ))}
+          {visibleEndpoints.map((endpoint) => <EndpointCard key={endpoint.path} endpoint={endpoint} />)}
         </div>
+        {visibleEndpoints.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No route matches that search. Try a method, scope, or path segment.</p>}
       </section>
 
       <section className="space-y-4">
@@ -152,11 +206,7 @@ function ApiReferenceContent() {
             Keep both values in the caller’s server-side secret store; never place them in browser code.
           </p>
         </div>
-        <pre className="overflow-x-auto rounded-2xl bg-slate-950 p-5 text-xs leading-6 text-cyan-100"><code>{`curl -X POST "$NEXUS_API/api/v1/integrations/token" \
-  -u "$CLIENT_ID:$CLIENT_SECRET" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode "grant_type=client_credentials" \
-  --data-urlencode "scope=orders:read"`}</code></pre>
+        <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">The client secret must remain in the calling service's server-side secret store.</p><CopyButton value={tokenExample} label="Copy cURL" /></div><pre className="overflow-x-auto rounded-2xl bg-slate-950 p-5 text-xs leading-6 text-cyan-100"><code>{tokenExample}</code></pre>
         <p className="text-xs leading-5 text-slate-500">
           Token exchange succeeds only for clients configured in SERVICE_CLIENTS_JSON.
           The service-token signing key is separate from the human-session SECRET_KEY.
@@ -171,8 +221,20 @@ function ApiReferenceContent() {
             order ID is present in that client’s order_ids allowlist.
           </p>
         </div>
-        <pre className="overflow-x-auto rounded-2xl bg-slate-950 p-5 text-xs leading-6 text-cyan-100"><code>{`curl "$NEXUS_API/api/v1/integrations/orders/123" \
-  -H "Authorization: Bearer $SERVICE_ACCESS_TOKEN"`}</code></pre>
+        <div className="flex justify-end"><CopyButton value={orderExample} label="Copy cURL" /></div><pre className="overflow-x-auto rounded-2xl bg-slate-950 p-5 text-xs leading-6 text-cyan-100"><code>{orderExample}</code></pre>
+      </section>
+
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div>
+          <h2 className="font-semibold text-slate-900">OpenAPI schema and interactive explorer</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-600">
+            Browse the full backend schema or use Swagger UI with a service token issued out of band.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href="/api-docs" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-800">Swagger UI <ExternalLink size={13} /></a>
+          <a href="/api-openapi.json" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-800">OpenAPI JSON <ExternalLink size={13} /></a>
+        </div>
       </section>
 
       <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
