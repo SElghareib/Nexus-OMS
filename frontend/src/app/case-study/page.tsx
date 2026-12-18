@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { CaseStudyActions } from '@/components/case-study-actions';
-import Link from 'next/link';
-import { ArrowRight, Bot, CheckCircle2, Database, GitBranch, ShieldCheck } from 'lucide-react';
+import { Bot, CheckCircle2, Database, GitBranch, ShieldCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Nexus OMS — Portfolio Case Study',
