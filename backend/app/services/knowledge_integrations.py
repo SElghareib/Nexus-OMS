@@ -74,6 +74,7 @@ def _normalize_citations(provider_key: str, payload: dict[str, Any]) -> list[dic
         normalized.append(
             {
                 "provider": provider_key,
+                "score_type": "tfidf_cosine" if provider_key == "aegis" else "weighted_rrf",
                 "document_id": str(citation.get("document_id") or ""),
                 "document_name": citation.get("document_name") or citation.get("filename") or "Source document",
                 "chunk_index": citation.get("chunk_index"),
@@ -140,7 +141,7 @@ async def search_provider(provider: ProviderConfig, query: str, top_k: int = 5) 
             else f"The service returned HTTP {status_code}."
         )
         return {"provider": provider.key, "status": "error", "error": message, "citations": []}
-    except (httpx.TimeoutException, httpx.ConnectError):
+    except httpx.RequestError:
         return {
             "provider": provider.key,
             "status": "unreachable",
@@ -162,7 +163,6 @@ async def search_knowledge(query: str, top_k: int = 5) -> dict[str, Any]:
         *(search_provider(provider, query, top_k) for provider in providers)
     )
     citations = [citation for result in results for citation in result["citations"]]
-    citations.sort(key=lambda item: item["score"], reverse=True)
     connected = any(result["status"] == "connected" for result in results)
     return {
         "query": query,
