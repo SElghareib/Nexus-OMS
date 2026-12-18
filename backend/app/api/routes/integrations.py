@@ -1,6 +1,7 @@
 """Versioned machine and human integration endpoints for the Nexus platform."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +19,11 @@ from app.services.knowledge_integrations import (
 )
 
 router = APIRouter(prefix="/api/v1/integrations", tags=["integrations"])
+
+
+class KnowledgeSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=10)
 
 
 @router.post("/token", summary="Exchange a service credential for a short-lived token")
@@ -59,16 +65,10 @@ async def test_provider(
 
 @router.post("/knowledge/search")
 async def search_connected_knowledge(
-    payload: dict,
+    payload: KnowledgeSearchRequest,
     _user: User = Depends(require_roles(UserRole.ADMIN, UserRole.OPERATOR)),
 ):
-    query = payload.get("query")
-    top_k = payload.get("top_k", 5)
-    if not isinstance(query, str) or not query.strip() or len(query) > 1000:
-        raise HTTPException(status_code=422, detail="query must contain between 1 and 1000 characters")
-    if not isinstance(top_k, int) or isinstance(top_k, bool) or not 1 <= top_k <= 10:
-        raise HTTPException(status_code=422, detail="top_k must be an integer between 1 and 10")
-    return await search_knowledge(query.strip(), top_k)
+    return await search_knowledge(payload.query.strip(), payload.top_k)
 
 
 @router.get("/orders/{order_id}", response_model=OrderResponse)
