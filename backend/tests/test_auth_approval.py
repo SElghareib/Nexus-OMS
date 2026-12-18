@@ -1,8 +1,8 @@
 import httpx
+import json
 import pytest
 import pytest_asyncio
-from fastapi import HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBasicCredentials
+from fastapi.security import HTTPBasicCredentials
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -319,7 +319,7 @@ async def test_machine_client_can_read_only_allowlisted_orders(context, monkeypa
     monkeypatch.setattr(
         settings,
         "SERVICE_CLIENTS_JSON",
-        __import__("json").dumps(
+        json.dumps(
             {
                 "aegis-auditor": {
                     "secret": client_secret,
