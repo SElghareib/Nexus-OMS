@@ -98,3 +98,17 @@ A configured machine client may request orders:read and specific order_ids. The 
 ## Design boundary
 
 Nexus remains the source of truth for transactional order state. Knowledge services return evidence; Nexus decides whether that evidence is sufficient and its own policy engine remains responsible for authorizing any business write. A knowledge-service token cannot approve a refund or cancellation.
+
+
+## Agent workflow evidence
+
+For refund and cancellation requests, the deterministic Agent Core plan now asks Nexus to:
+1. Read the current order from the OMS database.
+2. Search the configured Aegis and Agentic-RAG workspaces for relevant operational guidance.
+3. Pause at the existing Nexus approval checkpoint before the protected write.
+
+The source passages and provider health are saved in the execution trace and shown on the approval node. A provider timeout or an empty result is displayed as limited evidence; it does not prevent the approval checkpoint from being created. The reviewer must not treat retrieved text as authorization. Nexus domain rules and the administrator's recorded decision remain authoritative.
+
+## Human sign-in
+
+This integration layer provides machine-to-machine authentication, not shared human single sign-on. Users still authenticate independently to each application. A common OIDC identity provider can be introduced later without changing the service-token contract; do not copy human JWT signing keys between these projects.
