@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_models import ActionType
+from app.services.knowledge_integrations import search_knowledge
 from app.models.oms_models import Customer, Order, OrderStatus, Product
 from app.services.order_service import (
     DomainError,
@@ -295,6 +296,16 @@ TOOL_REGISTRY = {
         "requires_approval": False,
         "parameters": {
             "order_id": {"type": "integer", "description": "The order ID"}
+        },
+    },
+    "search_operational_knowledge": {
+        "function": search_operational_knowledge,
+        "description": "Retrieve cited operational policy evidence from connected knowledge services",
+        "permission_level": ActionType.READ,
+        "requires_approval": False,
+        "parameters": {
+            "query": {"type": "string", "description": "The policy or procedure to research"},
+            "top_k": {"type": "integer", "description": "Maximum source passages to return (1-5)"},
         },
     },
     "get_customer": {
