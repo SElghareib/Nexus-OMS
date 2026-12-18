@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import func, select, text
 
-from app.api.routes import agent, approvals, auth, flow, orders
+from app.api.routes import agent, approvals, auth, catalog, flow, orders
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.metrics import APPROVALS_PENDING
@@ -67,6 +67,7 @@ app.add_middleware(
 app.add_middleware(ObservabilityMiddleware)
 
 app.include_router(auth.router)
+app.include_router(catalog.router)
 app.include_router(orders.router)
 app.include_router(agent.router)
 app.include_router(flow.router)
