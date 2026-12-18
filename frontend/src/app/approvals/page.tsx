@@ -100,7 +100,7 @@ function ApprovalsContent() {
                     className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
                     placeholder="Explain why you are approving or rejecting this action. This will be saved in the decision history."
                   />
-                  <span className="mt-1 block text-xs font-normal text-slate-500">Saved permanently with the administrator's decision in the audit record.</span>
+                  <span className="mt-1 block text-xs font-normal text-slate-500">Saved permanently with the administrator&apos;s decision in the audit record.</span>
                 </label>
               ) : (
                 <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
