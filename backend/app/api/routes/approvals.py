@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/v1/approvals", tags=["approvals"])
 async def list_approvals(
     status_filter: ApprovalStatus | None = None,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_roles(UserRole.ADMIN, UserRole.OPERATOR)),
+    _user: User = Depends(require_roles(UserRole.ADMIN)),
 ):
     query = select(Approval).order_by(Approval.created_at.desc())
     if status_filter:
