@@ -206,7 +206,7 @@ function ApiReferenceContent() {
             Keep both values in the caller’s server-side secret store; never place them in browser code.
           </p>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">The client secret must remain in the calling service's server-side secret store.</p><CopyButton value={tokenExample} label="Copy cURL" /></div><pre className="overflow-x-auto rounded-2xl bg-slate-950 p-5 text-xs leading-6 text-cyan-100"><code>{tokenExample}</code></pre>
+        <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">Keep the client secret in the calling service&apos;s server-side secret store.</p><CopyButton value={tokenExample} label="Copy cURL" /></div><pre className="overflow-x-auto rounded-2xl bg-slate-950 p-5 text-xs leading-6 text-cyan-100"><code>{tokenExample}</code></pre>
         <p className="text-xs leading-5 text-slate-500">
           Token exchange succeeds only for clients configured in SERVICE_CLIENTS_JSON.
           The service-token signing key is separate from the human-session SECRET_KEY.
