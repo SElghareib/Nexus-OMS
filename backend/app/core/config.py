@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     
     # Security
     SECRET_KEY: str = "your-secret-key-change-in-production"
+    SERVICE_TOKEN_SIGNING_KEY: str = ""
+    SERVICE_CLIENTS_JSON: str = "{}"
+    SERVICE_TOKEN_TTL_SECONDS: int = 900
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     COOKIE_SECURE: bool = False
@@ -34,6 +37,16 @@ class Settings(BaseSettings):
     DEMO_OPERATOR_PASSWORD: str = "NexusOperator123!"
     DEMO_VIEWER_PASSWORD: str = "NexusViewer123!"
     
+    # Outbound knowledge connectors. Secrets stay in the backend environment.
+    AEGIS_BASE_URL: str = "http://host.docker.internal:8002"
+    AEGIS_CLIENT_ID: str = "nexus-oms"
+    AEGIS_CLIENT_SECRET: str = ""
+    AEGIS_WORKSPACE_ID: int | None = None
+    AGENTIC_RAG_BASE_URL: str = "http://host.docker.internal:8003"
+    AGENTIC_RAG_CLIENT_ID: str = "nexus-oms"
+    AGENTIC_RAG_CLIENT_SECRET: str = ""
+    AGENTIC_RAG_ORGANIZATION_ID: str = ""
+
     # API
     BACKEND_HOST: str = "0.0.0.0"
     BACKEND_PORT: int = 8001
