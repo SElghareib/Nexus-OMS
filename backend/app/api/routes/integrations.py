@@ -10,7 +10,7 @@ from app.core.service_auth import ServicePrincipal, issue_service_token, require
 from app.db.session import get_db
 from app.models.oms_models import Order
 from app.models.user_models import User, UserRole
-from app.schemas.oms_schemas import OrderResponse
+from app.schemas.integration_schemas import ServiceOrderResponse
 from app.services.knowledge_integrations import (
     provider_configs,
     provider_summaries,
@@ -71,7 +71,7 @@ async def search_connected_knowledge(
     return await search_knowledge(payload.query.strip(), payload.top_k)
 
 
-@router.get("/orders/{order_id}", response_model=OrderResponse)
+@router.get("/orders/{order_id}", response_model=ServiceOrderResponse)
 async def get_order_for_service(
     order_id: int,
     principal: ServicePrincipal = Depends(require_service_scope("orders:read")),
