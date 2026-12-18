@@ -8,7 +8,7 @@ import { useAuth } from '@/components/providers';
 export function CaseStudyActions({ closing = false }: { closing?: boolean }) {
   const { user, loading } = useAuth();
   const href = user ? '/' : '/login';
-  const label = loading ? 'Loading demo access' : user ? (closing ? 'Return to your workspace' : 'Return to command center') : closing ? 'Launch the demo' : 'Open live demo';
+  const label = loading ? 'Loading demo access' : user ? 'Return to command center' : closing ? 'Launch the demo' : 'Open live demo';
 
   return (
     <Link
