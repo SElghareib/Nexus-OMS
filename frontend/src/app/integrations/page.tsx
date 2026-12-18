@@ -203,7 +203,7 @@ function IntegrationsContent() {
           <label htmlFor="knowledge-query" className="block text-sm font-medium text-slate-700">Question</label>
           <textarea id="knowledge-query" rows={3} maxLength={1000} value={query} onChange={(event) => setQuery(event.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100" placeholder="Ask about an operational policy…" />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">Only citations and bounded excerpts are returned. No document write permissions are requested.</p>
+            <p className="text-xs text-slate-500">Scores are provider-specific and are not ranked against each other. No document write permissions are requested.</p>
             <button type="submit" disabled={searching || !query.trim()} className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50">
               <Search size={15} /> {searching ? 'Searching…' : 'Search providers'}
             </button>
@@ -235,7 +235,7 @@ function IntegrationsContent() {
                         <p className="text-sm font-semibold text-slate-900">{citation.document_name}</p>
                         <p className="mt-0.5 text-xs text-slate-500">{citation.provider} · chunk {citation.chunk_index ?? '—'}</p>
                       </div>
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">Score {citation.score.toFixed(4)}</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">{citation.score_type === 'tfidf_cosine' ? 'TF-IDF cosine' : 'Weighted RRF'} · {citation.score.toFixed(4)}</span>
                     </div>
                     <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{citation.excerpt}</p>
                   </article>
