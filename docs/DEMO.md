@@ -27,14 +27,28 @@ Open http://localhost:3000.
 
 The command center shows server-calculated totals, the exception queue, recent orders, and Agent Core connectivity.
 
-## 3. Investigate order #12
+
+
+## 3. Create an order (optional)
+
+The order queue also supports manual order entry for administrators and operators.
+
+1. Open **Orders** and choose **New order**.
+2. Select a customer, add one or more in-stock products, and set quantities.
+3. Review the estimate and submit the order.
+4. The API calculates line prices from the product catalog, checks stock under database locks, reserves inventory, and records the order as **Pending**.
+5. The new order appears at the top of the queue.
+
+The estimate is only a preview. The server remains authoritative for price, discount calculation, and inventory availability. A stock conflict is returned to the form rather than silently creating an incomplete order.
+
+## 4. Investigate order #12
 
 1. Open **Orders**.
 2. Select the stuck order **#12**, or use its **Investigate** action.
 3. Run the pre-filled investigation prompt.
 4. The execution trace shows the `get_order` read step and its result.
 
-## 4. Propose a cancellation
+## 5. Propose a cancellation
 
 1. Return to the order workbench.
 2. Choose **Try a cancellation** or ask the agent to cancel order #12.
@@ -42,7 +56,7 @@ The command center shows server-calculated totals, the exception queue, recent o
 4. Nexus OMS executes the read, then **stops before the write**.
 5. The trace displays **Waiting Approval** and links to the approval inbox.
 
-## 5. Decide as the administrator
+## 6. Decide as the administrator
 
 Sign out and sign in as:
 
@@ -54,7 +68,7 @@ Open **Approvals**. The pending item contains the exact tool, order ID, requeste
 - **Approve and resume:** the stored action executes exactly once, inventory is released, and the trace and decision history update.
 - **Reject:** no domain write occurs; the rejection and reason remain auditable.
 
-## 6. Show the evidence
+## 7. Show the evidence
 
 - **Agent Flow:** every step, result, approval pause, and final state.
 - **Approvals:** requester, administrator, reason, and decision timestamp.
