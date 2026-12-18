@@ -1,13 +1,14 @@
-import httpx
 import json
+
+import httpx
 import pytest
 import pytest_asyncio
 from fastapi.security import HTTPBasicCredentials
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.core.config import settings
 from app.core import service_auth
+from app.core.config import settings
 from app.core.security import ACCESS_TOKEN_COOKIE, hash_password
 from app.db.session import Base, get_db
 from app.main import app
