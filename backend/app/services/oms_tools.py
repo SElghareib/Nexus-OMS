@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_models import ActionType
-from app.services.knowledge_integrations import search_knowledge
 from app.models.oms_models import Customer, Order, OrderStatus, Product
+from app.services.knowledge_integrations import search_knowledge
 from app.services.order_service import (
     DomainError,
     transition_order,
@@ -149,6 +149,54 @@ async def search_orders_by_status(
         }
         for order in orders
     ]
+
+
+# ============================================================================
+# READ-ONLY EXTERNAL KNOWLEDGE
+# ============================================================================
+
+async def search_operational_knowledge(
+    _db: AsyncSession,
+    query: str,
+    top_k: int = 3,
+) -> Dict[str, Any]:
+    """Return source passages for an operator or administrator to review.
+
+    Retrieved text is supporting evidence, not an authorization signal and never
+    a substitute for the OMS approval policy. Provider outages are non-fatal.
+    """
+    bounded_top_k = min(max(top_k, 1), 5)
+    try:
+        result = await search_knowledge(query.strip(), top_k=bounded_top_k)
+    except Exception:
+        # Knowledge retrieval is optional at runtime. Its outage must not turn a
+        # safe investigation into a failed OMS task or alter the approval policy.
+        logger.warning("Operational knowledge lookup failed", exc_info=True)
+        return {
+            "query": query,
+            "status": "unavailable",
+            "insufficient_evidence": True,
+            "providers": [
+                {"provider": "aegis", "status": "unreachable"},
+                {"provider": "agentic-rag", "status": "unreachable"},
+            ],
+            "citations": [],
+        }
+
+    return {
+        "query": query,
+        "status": result.get("status", "degraded"),
+        "insufficient_evidence": bool(result.get("insufficient_evidence", True)),
+        "providers": [
+            {
+                "provider": provider.get("provider"),
+                "status": provider.get("status"),
+                "error": provider.get("error"),
+            }
+            for provider in result.get("providers", [])
+        ],
+        "citations": result.get("citations", [])[:bounded_top_k],
+    }
 
 
 # ============================================================================
