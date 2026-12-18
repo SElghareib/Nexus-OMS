@@ -32,6 +32,10 @@ function ApprovalsContent() {
   useEffect(() => { void load(); }, [load]);
 
   async function decide(id: string, decision: 'approve' | 'reject') {
+    if (!reason[id]?.trim()) {
+      setError('Enter a decision reason before approving or rejecting this action.');
+      return;
+    }
     setBusyId(id);
     setError(null);
     try {
@@ -84,16 +88,26 @@ function ApprovalsContent() {
               <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-200">
                 {JSON.stringify(approval.parameters, null, 2)}
               </pre>
-              <label className="mt-4 block text-sm font-medium text-slate-700">
-                Decision reason
-                <textarea
-                  value={reason[approval.id] ?? ''}
-                  onChange={(event) => setReason((current) => ({ ...current, [approval.id]: event.target.value }))}
-                  rows={2}
-                  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-cyan-500"
-                  placeholder="Optional context for the audit trail"
-                />
-              </label>
+              {user?.role === 'admin' ? (
+                <label className="mt-4 block text-sm font-medium text-slate-700">
+                  Decision reason <span className="text-red-600">· required</span>
+                  <textarea
+                    value={reason[approval.id] ?? ''}
+                    onChange={(event) => setReason((current) => ({ ...current, [approval.id]: event.target.value }))}
+                    rows={3}
+                    required
+                    maxLength={1000}
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
+                    placeholder="Explain why you are approving or rejecting this action. This will be saved in the decision history."
+                  />
+                  <span className="mt-1 block text-xs font-normal text-slate-500">Saved permanently with the administrator's decision in the audit record.</span>
+                </label>
+              ) : (
+                <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                  <p className="font-semibold text-slate-800">Administrator decision required</p>
+                  <p className="mt-1">An administrator must enter the decision reason and approve or reject this exact action. You can inspect the request and its execution trace.</p>
+                </div>
+              )}
               {user?.role === 'admin' ? (
                 <div className="mt-4 flex gap-3">
                   <button
@@ -112,7 +126,7 @@ function ApprovalsContent() {
                   </button>
                 </div>
               ) : (
-                <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-100 font-bold" aria-hidden="true">!</span><div><p className="font-semibold">Administrator decision required</p><p className="mt-1 text-amber-800">You are signed in as an operator. This request is visible to you, but only an administrator can approve or reject it.</p></div></div>
+                <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-100 font-bold" aria-hidden="true">!</span><div><p className="font-semibold">Administrator decision required</p><p className="mt-1 text-amber-800">This request is visible to you, but only an administrator can record a decision and its reason.</p></div></div>
               )}
             </article>
           ))}
