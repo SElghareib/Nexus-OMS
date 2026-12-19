@@ -186,6 +186,7 @@ function DashboardContent() {
         ) : filteredOrders.length === 0 ? (
           <div className="p-12 text-center"><Search className="mx-auto text-slate-300" size={28} /><p className="mt-3 font-medium text-slate-700">No matching orders</p><p className="mt-1 text-sm text-slate-400">Try another filter or search term.</p></div>
         ) : (
+          <>
           <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
@@ -236,6 +237,7 @@ function DashboardContent() {
               </article>
             ))}
           </div>
+          </>
         )}
       </section>
 
