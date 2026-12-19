@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Nexus OMS"
     APP_VERSION: str = "0.4.0"
     DEBUG: bool = False
+    ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
     
     # Database
