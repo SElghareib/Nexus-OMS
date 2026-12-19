@@ -134,7 +134,7 @@ function DashboardContent() {
         </div>
 
         <aside className="space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="nexus-command-side-panel">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-slate-950">Agent Core</h2>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${agentHealth === 'connected' ? 'bg-emerald-50 text-emerald-700' : agentHealth === 'checking' ? 'bg-slate-100 text-slate-600' : 'bg-red-50 text-red-700'}`}>
