@@ -26,6 +26,12 @@ logger = logging.getLogger(__name__)
 async def lifespan(_app: FastAPI):
     logger.info("Starting Nexus OMS", extra={"version": settings.APP_VERSION})
     logger.info("Schema migrations are applied before the API process starts")
+    if settings.ENVIRONMENT.strip().lower() == "demo":
+        # Seed deterministic sample records only in the explicitly selected demo
+        # environment. The seeder is idempotent and preserves existing accounts.
+        from app.db.seed import seed_database
+
+        await seed_database()
     async with async_session_maker() as session:
         pending = await session.scalar(
             select(func.count()).select_from(Approval).where(Approval.status == ApprovalStatus.PENDING)
