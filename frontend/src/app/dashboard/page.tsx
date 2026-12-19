@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Bot, Plus, Search, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Plus, Search, Send, ShieldCheck, X } from 'lucide-react';
 
 import { RequireAuth } from '@/components/require-auth';
 import { CreateOrderForm } from '@/components/create-order-form';
@@ -94,9 +94,9 @@ function DashboardContent() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700">Order operations</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700">OPERATIONS / ORDERS</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Order queue</h1>
-          <p className="mt-2 text-sm text-slate-500">Investigate exceptions, inspect order state, and invoke the agent with full context.</p>
+          <p className="mt-2 text-sm text-slate-500">Review exceptions, verify order state, and launch a documented investigation.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-2">
@@ -137,7 +137,7 @@ function DashboardContent() {
         <section className="overflow-hidden rounded-2xl border border-cyan-200 bg-white shadow-lg shadow-cyan-950/5">
           <div className="flex flex-col gap-4 bg-slate-950 px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">Agent workbench</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">Investigation workbench</p>
               <h2 className="mt-1 text-xl font-semibold">Order #{selectedOrder.id}</h2>
               <p className="mt-1 text-sm text-slate-300">{selectedOrder.stuck_reason ?? 'No exception reason recorded'}</p>
             </div>
@@ -145,12 +145,12 @@ function DashboardContent() {
           </div>
           <div className="grid gap-6 p-6 lg:grid-cols-[1fr_0.65fr]">
             <div>
-              <label htmlFor="task" className="text-sm font-medium text-slate-800">What should the agent investigate?</label>
+              <label htmlFor="task" className="text-sm font-medium text-slate-800">Investigation brief</label>
               <textarea id="task" value={taskInput} onChange={(event) => setTaskInput(event.target.value)} rows={5} className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm leading-relaxed outline-none transition focus:border-cyan-500 focus:bg-white focus:ring-2 focus:ring-cyan-100" placeholder="Describe the outcome you want..." />
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <button onClick={handleRunAgent} disabled={runningTask || !taskInput.trim() || user?.role === 'viewer'} className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-cyan-600 disabled:cursor-not-allowed disabled:opacity-40">
                   {runningTask ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Send size={15} />}
-                  {runningTask ? 'Running plan...' : 'Run agent task'}
+                  {runningTask ? 'Preparing investigation…' : 'Run investigation'}
                 </button>
                 <button onClick={() => setTaskInput(`Cancel order #${selectedOrder.id} after verifying its details.`)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50">Try a cancellation</button>
                 {user?.role === 'viewer' && <span className="text-xs text-slate-400">Viewer role is read-only.</span>}
@@ -186,7 +186,8 @@ function DashboardContent() {
         ) : filteredOrders.length === 0 ? (
           <div className="p-12 text-center"><Search className="mx-auto text-slate-300" size={28} /><p className="mt-3 font-medium text-slate-700">No matching orders</p><p className="mt-1 text-sm text-slate-400">Try another filter or search term.</p></div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                 <tr><th className="px-6 py-3 font-medium">Order</th><th className="px-6 py-3 font-medium">Customer</th><th className="px-6 py-3 font-medium">Status</th><th className="px-6 py-3 font-medium">Total</th><th className="px-6 py-3 font-medium">Exception</th><th className="px-6 py-3 font-medium">Approval path</th><th className="px-6 py-3 text-right font-medium">Action</th></tr>
@@ -212,13 +213,37 @@ function DashboardContent() {
               </tbody>
             </table>
           </div>
+          <div className="grid gap-3 p-3 md:hidden">
+            {filteredOrders.map((order) => (
+              <article key={order.id} className={`nexus-mobile-order ${selectedOrderId === String(order.id) ? 'is-selected' : ''}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="nexus-mobile-order__title">Order #{order.id}</p>
+                    <p className="nexus-mobile-order__meta">Customer #{order.customer_id}</p>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusColor(order.status)}`}>{titleCase(order.status)}</span>
+                </div>
+                <div className="nexus-mobile-order__detail">
+                  <span>Order total</span>
+                  <strong className="font-semibold text-slate-900">{formatCurrency(order.total_amount)}</strong>
+                </div>
+                {order.is_stuck && <p className="nexus-mobile-order__exception">{order.stuck_reason}</p>}
+                <p className="nexus-mobile-order__approval">{approvalPathFor(order)}</p>
+                <div className="mt-3 flex justify-end">
+                  {order.is_stuck && user?.role !== 'viewer' ? (
+                    <Link href={`/dashboard?order=${order.id}`} className="nexus-mobile-order__action">Investigate <ArrowRight size={14} /></Link>
+                  ) : <span className="py-2 text-xs text-slate-400">No action available</span>}
+                </div>
+              </article>
+            ))}
+          </div>
+          </>
         )}
       </section>
 
-      <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
-        <Sparkles size={18} className="mt-0.5 shrink-0 text-cyan-600" />
-        <p><span className="font-medium text-slate-800">Portfolio demo tip:</span> choose a stuck order, run the pre-filled investigation, then try a cancellation to see the human approval boundary in action.</p>
-        <Bot size={18} className="ml-auto hidden shrink-0 text-slate-300 sm:block" />
+      <div className="nexus-workflow-note">
+        <ShieldCheck size={18} aria-hidden="true" />
+        <p><strong>Review sequence:</strong> select an order marked as stuck, run an investigation, and inspect the approval checkpoint before any protected change is resumed.</p>
       </div>
     </div>
   );

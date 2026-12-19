@@ -46,9 +46,7 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen bg-slate-50 lg:grid-cols-[1.12fr_0.88fr]">
-      <section className="relative flex min-h-[560px] flex-col overflow-hidden bg-slate-950 px-6 py-10 text-white sm:px-10 sm:py-12 lg:min-h-screen lg:px-14 lg:py-14 xl:px-20">
-        <div className="pointer-events-none absolute -right-32 top-24 h-96 w-96 rounded-full bg-cyan-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute -left-32 bottom-10 h-80 w-80 rounded-full bg-indigo-500/10 blur-3xl" />
+      <section className="nexus-login-intro relative flex min-h-[560px] flex-col overflow-hidden px-6 py-10 text-white sm:px-10 sm:py-12 lg:min-h-screen lg:px-14 lg:py-14 xl:px-20">
         <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-400 font-bold text-slate-950">N</span>
@@ -57,7 +55,7 @@ export default function LoginPage() {
           </div>
 
           <div className="my-10 sm:my-14 lg:my-auto lg:py-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300">AI-assisted order operations</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300">ORDER OPERATIONS / CONTROL PLANE</p>
             <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl xl:text-6xl">
               Let agents investigate. Keep people in control.
             </h1>
@@ -65,7 +63,7 @@ export default function LoginPage() {
               Nexus OMS is an order management platform with a controlled AI agent workflow. It helps teams investigate stuck orders and propose actions, while application policies—not the model—enforce business rules and prevent high-risk changes from happening without human approval.
             </p>
 
-            <div className="mt-9 grid gap-3 sm:grid-cols-3">
+            <div className="nexus-login-workflow mt-9 grid gap-3 sm:grid-cols-3">
               {workflow.map((step) => (
                 <article key={step.number} className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
                   <p className="text-xs font-bold tracking-widest text-cyan-300">{step.number}</p>
@@ -91,7 +89,7 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section className="flex min-h-[640px] items-center justify-center px-4 py-12 sm:px-8 lg:min-h-screen lg:px-10">
+      <section className="nexus-login-panel flex min-h-[640px] items-center justify-center px-4 py-12 sm:px-8 lg:min-h-screen lg:px-10">
         <div className="w-full max-w-md">
           <div className="mb-8 text-center lg:text-left">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700">Secure demo access</p>
@@ -99,7 +97,7 @@ export default function LoginPage() {
             <p className="mt-2 text-sm leading-6 text-slate-500">Choose a demo role to explore the order workflow and approval controls.</p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
+          <div className="nexus-login-card p-6 sm:p-8">
             <form onSubmit={handleSubmit} className="space-y-5">
               <label className="block text-sm font-medium text-slate-700">
                 Email address
@@ -127,14 +125,14 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className="nexus-login-submit w-full px-4 py-3 text-sm font-semibold text-white transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {submitting ? 'Signing in...' : 'Sign in'}
               </button>
             </form>
           </div>
 
-          <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="nexus-demo-users mt-5 p-5 sm:p-6">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Demo identities</p>
               <p className="mt-1 text-xs text-slate-500">Select a role to fill in its demo credentials.</p>
