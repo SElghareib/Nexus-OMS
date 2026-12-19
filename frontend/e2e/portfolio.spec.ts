@@ -120,7 +120,7 @@ test('operator can sign in and inspect the command center', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Sign in to Nexus' })).toBeVisible();
   await page.screenshot({ path: 'screenshots/login.png', fullPage: true });
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Welcome to Nexus operations/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Order operations, under control/ })).toBeVisible();
   await expect(page.getByText('Exception queue')).toBeVisible();
   await page.screenshot({ path: 'screenshots/dashboard.png', fullPage: true });
 });
@@ -193,8 +193,8 @@ test('Agent Flow navigation opens recent runs instead of an empty trace', async 
 test('agent approval workflow is visible end to end', async ({ page }) => {
   await mockApi(page);
   await page.goto('/dashboard?order=12');
-  await expect(page.getByText(/agent workbench/i)).toBeVisible();
-  await page.getByRole('button', { name: 'Run agent task' }).click();
+  await expect(page.getByText(/investigation workbench/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Run investigation' }).click();
   await expect(page).toHaveURL(/agent-flow\?task=demo-task-0001/);
   await expect(page.getByRole('heading', { name: 'Agent execution trace' })).toBeVisible();
   await expect(page.getByText('Policy evidence for this approval')).toBeVisible();
@@ -210,13 +210,20 @@ test('agent approval workflow is visible end to end', async ({ page }) => {
   await expect(page.getByText('Verified with customer')).toBeVisible();
 });
 
-test('mobile dashboard remains usable', async ({ page }) => {
+test('mobile dashboard and order queue remain usable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockApi(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Welcome to Nexus operations/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Order operations, under control/ })).toBeVisible();
   await expect(page.getByText('Exception queue')).toBeVisible();
   await page.screenshot({ path: 'screenshots/mobile-dashboard.png', fullPage: true });
+
+  // The order queue swaps its wide desktop table for readable touch-sized cards.
+  await page.goto('/dashboard?order=12');
+  await expect(page.getByText('Investigation workbench')).toBeVisible();
+  await expect(page.locator('.nexus-mobile-order').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run investigation' })).toBeVisible();
+  await page.screenshot({ path: 'screenshots/mobile-order-queue.png', fullPage: true });
 });
 
 
@@ -230,8 +237,8 @@ test('operator cannot access the administrator approval inbox', async ({ page })
 test('viewer is read-only and cannot invoke agent actions', async ({ page }) => {
   await mockApi(page, true, 'viewer');
   await page.goto('/dashboard?order=12');
-  await expect(page.getByText(/agent workbench/i)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Run agent task' })).toBeDisabled();
+  await expect(page.getByText(/investigation workbench/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run investigation' })).toBeDisabled();
   await expect(page.getByText('Viewer role is read-only.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Approvals' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'New order' })).toHaveCount(0);
