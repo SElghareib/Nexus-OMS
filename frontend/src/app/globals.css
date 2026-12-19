@@ -448,3 +448,23 @@ pre {
   .nexus-command-hero { padding: 23px 19px; }
   .nexus-command-hero__content { gap: 18px; }
 }
+
+
+.nexus-demo-users button {
+  border-color: var(--nexus-line);
+  border-radius: 5px;
+  background: #fffefa;
+}
+.nexus-demo-users button:hover { border-color: #d4b8a8; background: #faf5f0; }
+.nexus-demo-users button[aria-pressed="true"] { border-color: #d4b8a8; background: #f7eee8; }
+.nexus-demo-users button span:first-child { color: #35443b; }
+.nexus-demo-users button span:last-child { color: var(--nexus-accent-dark); }
+.nexus-demo-users > div > p { color: #6f7b73; }
+.nexus-login-intro .nexus-login-workflow article { padding: 14px; }
+.nexus-login-intro .nexus-login-workflow article p:last-child { font-size: 10px; line-height: 1.55; }
+.nexus-login-intro .nexus-login-workflow article h2 { font-size: 12px; }
+.nexus-login-intro .nexus-login-workflow article p:first-child { font-family: var(--nexus-mono, ui-monospace, monospace); }
+.nexus-login-panel { align-items: center; }
+.nexus-login-card label { color: #52615a; font-size: 11px; }
+.nexus-login-card input { min-height: 43px; color: #26363d; background: #fffefa; }
+.nexus-login-card button { min-height: 42px; }
