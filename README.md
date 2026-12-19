@@ -79,7 +79,7 @@ If you created a local database volume during Sprints 1–2, run `make clean` on
 | Operator | `operator@nexus.dev` | `NexusOperator123!` |
 | Viewer | `viewer@nexus.dev` | `NexusViewer123!` |
 
-Passwords are configurable through `DEMO_*_PASSWORD` environment variables. Never use the demo credentials in production.
+Passwords are configurable through `DEMO_*_PASSWORD` environment variables. Aegis and Agentic-RAG use these same demo identities and passwords. Never use the demo credentials in production.
 
 ## Demo flow
 
