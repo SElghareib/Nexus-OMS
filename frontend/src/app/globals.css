@@ -306,3 +306,145 @@ pre {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Command-center information architecture */
+.nexus-command-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 30px 32px;
+  color: #f7f5ef;
+  border: 1px solid #39474d;
+  border-left: 4px solid var(--nexus-accent);
+  border-radius: 7px;
+  background: #26363d;
+  box-shadow: 0 7px 20px rgba(32,45,52,.08);
+}
+.nexus-command-hero__content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+.nexus-command-hero__eyebrow {
+  color: #c28a69;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .15em;
+}
+.nexus-command-hero h1 {
+  max-width: 680px;
+  margin: 11px 0 9px;
+  color: #fffefa;
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 3.4vw, 39px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.nexus-command-hero p {
+  max-width: 700px;
+  margin: 0;
+  color: #c5ceca;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.nexus-hero-action {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: #f5f3ec;
+  border: 1px solid #647176;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.nexus-hero-action:hover { background: rgba(255,255,255,.07); border-color: #a3aaa5; }
+.nexus-hero-action.primary {
+  color: #fffefa;
+  background: var(--nexus-accent);
+  border-color: var(--nexus-accent);
+}
+.nexus-hero-action.primary:hover { background: var(--nexus-accent-dark); border-color: var(--nexus-accent-dark); }
+.nexus-metric-card {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--nexus-line);
+  border-radius: 7px;
+  background: var(--nexus-paper);
+  box-shadow: 0 2px 7px rgba(32,45,52,.035);
+}
+.nexus-metric-icon {
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  color: var(--nexus-accent-dark);
+  border: 1px solid #e7d8cc;
+  border-radius: 6px;
+  background: #f7eee8;
+}
+.nexus-metric-card p:first-child { color: #69766d; font-size: 11px; }
+.nexus-metric-card p:nth-child(2) { color: var(--nexus-ink); font-size: 25px; font-variant-numeric: tabular-nums; }
+.nexus-metric-card p:last-child { color: #858d83; font-size: 10px; }
+.nexus-control-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border: 1px solid var(--nexus-line-soft);
+  border-radius: 6px;
+  background: #fbfaf6;
+}
+.nexus-control-row > svg { color: var(--nexus-accent-dark); flex: 0 0 auto; }
+.nexus-control-row p:first-child { color: #35443b; font-size: 11px; font-weight: 650; }
+.nexus-control-row p:last-child { color: #778178; font-size: 10px; }
+.nexus-command-side-panel {
+  padding: 17px;
+  border: 1px solid var(--nexus-line);
+  border-radius: 7px;
+  background: var(--nexus-paper);
+}
+.nexus-command-side-panel h2 { color: var(--nexus-ink); font-size: 14px; font-weight: 700; }
+.nexus-command-side-panel p { color: var(--nexus-muted); font-size: 11px; line-height: 1.65; }
+
+.nexus-login-intro {
+  background: #26363d !important;
+}
+.nexus-login-intro > div.pointer-events-none { display: none; }
+.nexus-login-intro .nexus-login-workflow article {
+  border: 1px solid #48575c;
+  border-radius: 6px;
+  background: rgba(255,255,255,.035);
+}
+.nexus-login-intro .nexus-login-workflow article p:first-child { color: #c28a69; }
+.nexus-login-intro .nexus-login-workflow article h2 { color: #fffefa; }
+.nexus-login-intro .nexus-login-workflow article p:last-child { color: #c3cdc7; }
+.nexus-login-panel { background: var(--nexus-canvas); }
+.nexus-login-card, .nexus-demo-users {
+  border: 1px solid var(--nexus-line);
+  border-radius: 7px;
+  background: var(--nexus-paper);
+  box-shadow: 0 3px 12px rgba(32,45,52,.045);
+}
+.nexus-demo-role {
+  border-radius: 5px !important;
+  background: var(--nexus-paper);
+}
+.nexus-demo-role[aria-pressed="true"] { border-color: #d8bcae; background: var(--nexus-accent-wash); }
+.nexus-login-submit {
+  background: var(--nexus-ink) !important;
+  border-radius: 5px !important;
+}
+.nexus-login-submit:hover { background: #35474e !important; }
+@media (min-width: 1024px) {
+  .nexus-command-hero__content { flex-direction: row; align-items: flex-end; }
+}
+@media (max-width: 760px) {
+  .nexus-command-hero { padding: 23px 19px; }
+  .nexus-command-hero__content { gap: 18px; }
+}
