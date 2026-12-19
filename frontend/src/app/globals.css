@@ -165,12 +165,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .border-slate-200 { border-color: var(--nexus-line) !important; }
 .border-slate-100 { border-color: var(--nexus-line-soft) !important; }
 .bg-cyan-400, .bg-cyan-500 { background-color: var(--nexus-accent) !important; }
-.hover\\:bg-cyan-300:hover, .hover\\:bg-cyan-600:hover { background-color: var(--nexus-accent-dark) !important; }
+.hover\:bg-cyan-300:hover, .hover\:bg-cyan-600:hover { background-color: var(--nexus-accent-dark) !important; }
 .text-cyan-700, .text-cyan-600 { color: var(--nexus-accent-dark) !important; }
 .border-cyan-200 { border-color: #dfc4b5 !important; }
-.bg-cyan-50\\/60, .bg-cyan-50 { background-color: var(--nexus-accent-wash) !important; }
-.focus\\:border-cyan-500:focus, .focus\\:border-cyan-400:focus { border-color: var(--nexus-accent) !important; }
-.focus\\:ring-cyan-100:focus { --tw-ring-color: #f1e3d9 !important; }
+.bg-cyan-50\/60, .bg-cyan-50 { background-color: var(--nexus-accent-wash) !important; }
+.focus\:border-cyan-500:focus, .focus\:border-cyan-400:focus { border-color: var(--nexus-accent) !important; }
+.focus\:ring-cyan-100:focus { --tw-ring-color: #f1e3d9 !important; }
 .bg-slate-100 { background-color: #eeece6 !important; }
 .border-slate-300 { border-color: #c9c7bd !important; }
 
