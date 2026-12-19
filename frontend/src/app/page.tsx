@@ -6,12 +6,10 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
-  Bot,
   CircleDollarSign,
   Clock3,
   Package,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 
 import { RequireAuth } from '@/components/require-auth';
@@ -54,23 +52,19 @@ function DashboardContent() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-      <section className="relative overflow-hidden rounded-3xl bg-slate-950 px-6 py-8 text-white shadow-xl shadow-slate-950/10 sm:px-8 lg:px-10">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" />
-        <div className="absolute bottom-0 right-1/3 h-40 w-40 rounded-full bg-indigo-500/20 blur-3xl" />
-        <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+      <section className="nexus-command-hero">
+        <div className="nexus-command-hero__content">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300">Operations command center</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Welcome to Nexus operations.</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Monitor order flow, investigate exceptions, and let the agent handle the busywork—without giving up control of high-risk decisions.
-            </p>
+            <p className="nexus-command-hero__eyebrow">OPERATIONS / ORDER CONTROL</p>
+            <h1>Order operations, under control.</h1>
+            <p>Track fulfilment, investigate exceptions and review every proposed action before a protected change is resumed.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/agent-flow" className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
+            <Link href="/agent-flow" className="nexus-hero-action primary">
               View agent runs <ArrowRight size={16} />
             </Link>
             {user?.role === 'admin' && (
-              <Link href="/approvals" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+              <Link href="/approvals" className="nexus-hero-action">
                 <ShieldCheck size={16} /> Review approvals
               </Link>
             )}
@@ -87,13 +81,13 @@ function DashboardContent() {
           { label: 'Active fulfillment', value: stats ? stats.active_orders.toLocaleString() : '—', icon: Clock3, tone: 'bg-indigo-50 text-indigo-700', note: 'Pending, processing, or stuck' },
           { label: 'Order value', value: stats ? formatCurrency(stats.order_value) : '—', icon: CircleDollarSign, tone: 'bg-emerald-50 text-emerald-700', note: 'Server-calculated totals' },
         ].map((metric) => (
-          <article key={metric.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <article key={metric.label} className="nexus-metric-card">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-slate-500">{metric.label}</p>
                 <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">{loading ? '…' : metric.value}</p>
               </div>
-              <span className={`grid h-11 w-11 place-items-center rounded-xl ${metric.tone}`}><metric.icon size={20} /></span>
+              <span className="nexus-metric-icon"><metric.icon size={19} /></span>
             </div>
             <p className="mt-4 text-xs text-slate-400">{metric.note}</p>
           </article>
@@ -151,11 +145,11 @@ function DashboardContent() {
             <p className="mt-3 text-sm leading-relaxed text-slate-500">The planner proposes tool calls. Nexus OMS validates policy, persists the trace, and pauses before high-risk writes.</p>
             <div className="mt-5 space-y-3">
               {[
-                { icon: Sparkles, label: 'Explainable plan', detail: 'Every step is visible' },
-                { icon: ShieldCheck, label: 'Human approval', detail: 'Refunds and cancellations pause' },
-                { icon: Activity, label: 'Audit-ready', detail: 'Requester and approver recorded' },
+                { icon: Activity, label: 'Execution record', detail: 'Every step has a trace' },
+                { icon: ShieldCheck, label: 'Human approval', detail: 'Protected writes pause for review' },
+                { icon: CircleDollarSign, label: 'Transactional controls', detail: 'Money and inventory rules enforced' },
               ].map((item) => (
-                <div key={item.label} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+                <div key={item.label} className="nexus-control-row">
                   <item.icon size={17} className="text-cyan-700" />
                   <div><p className="text-sm font-medium text-slate-800">{item.label}</p><p className="text-xs text-slate-500">{item.detail}</p></div>
                 </div>
@@ -163,11 +157,13 @@ function DashboardContent() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 p-6 text-white shadow-lg shadow-cyan-600/15">
-            <Bot size={26} />
-            <h2 className="mt-4 text-lg font-semibold">Try the controlled workflow</h2>
-            <p className="mt-2 text-sm leading-relaxed text-cyan-50">Ask the agent to cancel an order, inspect the execution graph, then approve or reject the action as an administrator.</p>
-            <Link href="/dashboard" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-white hover:gap-3">Launch a task <ArrowRight size={15} /></Link>
+          <div className="nexus-workflow-note">
+            <ShieldCheck size={18} aria-hidden="true" />
+            <div>
+              <strong>Approval boundary</strong>
+              <p>Investigations can proceed. Refunds and cancellations remain paused until an administrator reviews the exact proposed action.</p>
+              <Link href="/approvals" className="nexus-workflow-note__link">Open approval inbox <ArrowRight size={14} /></Link>
+            </div>
           </div>
         </aside>
       </section>
