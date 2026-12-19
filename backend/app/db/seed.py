@@ -27,7 +27,14 @@ async def ensure_demo_users(db: AsyncSession) -> None:
         ("viewer@nexus.dev", "Nexus Viewer", UserRole.VIEWER, settings.DEMO_VIEWER_PASSWORD),
     ]
     for email, full_name, role, password in demo_users:
-        if await db.scalar(select(User).where(User.email == email)):
+        user = await db.scalar(select(User).where(User.email == email))
+        if user is not None:
+            # These reserved identities belong to the local demo. Reconcile their
+            # credentials on every demo seed so all three projects stay in sync.
+            user.hashed_password = hash_password(password)
+            user.full_name = full_name
+            user.role = role
+            user.is_active = True
             continue
         db.add(User(email=email, full_name=full_name, role=role, hashed_password=hash_password(password)))
     await db.commit()
