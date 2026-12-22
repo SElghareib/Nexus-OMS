@@ -6,7 +6,22 @@ Nexus OMS is a full-stack order management platform that combines transactional 
 
 > Status: Sprint 5 complete. The project now includes a polished responsive product surface, deterministic demo data, Playwright workflow evidence, screenshots, an interactive case study, and production deployment guidance. A public URL is intentionally not claimed until a domain and hosting target are provisioned.
 
-![Nexus OMS command center](docs/images/dashboard.png)
+## Product screenshots
+
+### Command center
+![Nexus OMS command center](screenshots/Nexsus_Dashboard.png)
+
+### Order management
+![Nexus OMS orders](screenshots/Nexsus_Orders.png)
+
+### Executive overview
+![Nexus OMS executive overview](screenshots/Nexsus_Exec.png)
+
+### Approval workflow
+![Nexus OMS approvals](screenshots/Nexsus_Approvals.png)
+
+### Integrations
+![Nexus OMS integrations](screenshots/Nexsus_integrations.png)
 
 ## Why this project is interesting
 
